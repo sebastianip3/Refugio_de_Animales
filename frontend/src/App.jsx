@@ -35,6 +35,19 @@ function App() {
   const [cuenta, setCuenta] = useState(null);
   const [enLogin, setEnLogin] = useState(false);
   const [cargandoSesion, setCargandoSesion] = useState(true);
+  // animal elegido desde la ficha "Quiero adoptar": Adopciones lo deja seleccionado
+  const [animalParaAdoptar, setAnimalParaAdoptar] = useState(null);
+
+  // navegar desde el menú olvida el animal elegido
+  const navegar = (nuevaPagina) => {
+    setAnimalParaAdoptar(null);
+    setPagina(nuevaPagina);
+  };
+
+  const irAAdoptar = (animalId) => {
+    setAnimalParaAdoptar(animalId);
+    setPagina("adopciones");
+  };
 
   const volverAlInicio = () => {
     setCuenta(null);
@@ -124,7 +137,7 @@ function App() {
   return (
     <Layout
       paginaActual={pagina}
-      onNavegar={setPagina}
+      onNavegar={navegar}
       cuenta={cuenta}
       onCerrarSesion={cerrarSesion}
       onIniciarSesion={() => setEnLogin(true)}
@@ -132,9 +145,11 @@ function App() {
       {Pagina ? (
         <Pagina
           cuenta={cuenta}
-          onNavegar={setPagina}
+          onNavegar={navegar}
           onIniciarSesion={() => setEnLogin(true)}
           onIrARegistro={() => setPagina("registro")}
+          animalParaAdoptar={animalParaAdoptar}
+          onAdoptar={irAAdoptar}
         />
       ) : (
         <p>Sección en construcción.</p>
