@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { animalesApi, especiesApi } from "../services/api.js";
 import {
-  animalFormSchema, SEXOS, ESTADOS_INICIALES, ESTADOS_MANUALES, ESTADOS_BLOQUEADOS,
+  animalFormSchema, SEXOS, ESTADOS, ESTADOS_INICIALES, ESTADOS_MANUALES, ESTADOS_BLOQUEADOS,
   EDAD_MAXIMA, PESO_MAXIMO, MAX_CAMBIOS, MAX_CAMBIOS_FECHA, fechaMinimaNacimiento,
 } from "../schemas/animal.schema.js";
 import { estilosUI } from "../components/EstilosUI.jsx";
@@ -115,6 +115,47 @@ function motivoNoEliminar(animal) {
   return null;
 }
 
+// valores iniciales de los filtros: vacío = "todos"
+const FILTROS_VACIOS = {
+  busqueda: "",
+  especieId: "",
+  sexo: "",
+  estado: "",
+  nacimientoDesde: "",
+  nacimientoHasta: "",
+  ingresoDesde: "",
+  ingresoHasta: "",
+};
+
+// true si el animal cumple todos los filtros elegidos; un filtro vacío no filtra nada
+function cumpleFiltros(animal, filtros, esPersonal) {
+  const texto = filtros.busqueda.trim().toLowerCase();
+  if (texto) {
+    const datos = [animal.nombre, animal.especie?.nombre, formatearEnum(animal.sexo)];
+    if (esPersonal) datos.push(formatearEnum(animal.estado), animal.numeroChip);
+    if (!datos.some((dato) => dato?.toLowerCase().includes(texto))) return false;
+  }
+
+  if (filtros.especieId && animal.especie?.id !== Number(filtros.especieId)) return false;
+  if (filtros.sexo && animal.sexo !== filtros.sexo) return false;
+
+  // las fechas se comparan como texto "YYYY-MM-DD", igual que en el formulario
+  const nacimiento = animal.fechaNacimiento?.slice(0, 10);
+  if (filtros.nacimientoDesde && !(nacimiento >= filtros.nacimientoDesde)) return false;
+  if (filtros.nacimientoHasta && !(nacimiento <= filtros.nacimientoHasta)) return false;
+
+  // estado e ingreso solo los usa el personal
+  if (esPersonal) {
+    if (filtros.estado && animal.estado !== filtros.estado) return false;
+
+    const ingreso = new Date(animal.fechaIngreso).toLocaleDateString("en-CA");
+    if (filtros.ingresoDesde && ingreso < filtros.ingresoDesde) return false;
+    if (filtros.ingresoHasta && ingreso > filtros.ingresoHasta) return false;
+  }
+
+  return true;
+}
+
 // cuenta: sesión del personal 
 function AnimalesPage({ cuenta }) {
   const [animales, setAnimales] = useState([]);
@@ -122,6 +163,7 @@ function AnimalesPage({ cuenta }) {
   const [editandoId, setEditandoId] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
 
   const {
     register,
@@ -236,6 +278,12 @@ function AnimalesPage({ cuenta }) {
   const tieneAcciones = puedeEditar || puedeEliminar;
   // el usuario sin sesion solo ve animales que siguen en el refugio
   const animalesVisibles = cuenta ? animales : animales.filter((animal) => !ESTADOS_BLOQUEADOS.includes(animal.estado));
+
+  const animalesFiltrados = animalesVisibles.filter((animal) => cumpleFiltros(animal, filtros, Boolean(cuenta)));
+  const hayFiltros = Object.values(filtros).some((valor) => valor !== "");
+
+  // un solo manejador para todos los filtros: usa el "name" del input para saber cuál cambió
+  const cambiarFiltro = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value });
 
   const sexoDefinido = animalEditando && animalEditando.sexo !== "DESCONOCIDO";
   const sexoBloqueado = sexoDefinido && animalEditando.cambioSexo >= MAX_CAMBIOS;
@@ -447,14 +495,91 @@ function AnimalesPage({ cuenta }) {
         {/* Listado público, lo ve cualquiera */}
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 text-xl font-semibold text-slate-800">
-            Listado {!cargando && <span className="text-base font-normal text-slate-500">({animalesVisibles.length})</span>}
+            Listado {!cargando && <span className="text-base font-normal text-slate-500">({animalesFiltrados.length})</span>}
           </h2>
+        {/* filtros: el visitante ve especie, sexo y nacimiento; el personal además estado e ingreso */}
+        <div className="mb-4 space-y-3">
+          <input
+            type="search"
+            name="busqueda"
+            value={filtros.busqueda}
+            onChange={cambiarFiltro}
+            placeholder={cuenta ? "Buscar por nombre, especie, sexo, estado o chip..." : "Buscar por nombre, especie o sexo..."}
+            className={estiloCampo}
+          />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm text-slate-600">
+               Especie
+              <select name="especieId" value={filtros.especieId} onChange={cambiarFiltro} className={estiloCampo}>
+                 <option value="">Todas</option>
+                {especies.map((especie) => (
+                 <option key={especie.id} value={especie.id}>{especie.nombre}</option>
+                ))}
+              </select>
+          </label>
+              <label className="text-sm text-slate-600">
+                Sexo
+                <select name="sexo" value={filtros.sexo} onChange={cambiarFiltro} className={`${estiloCampo} capitalize`}>
+                  <option value="">Todos</option>
+                  {SEXOS.map((sexo) => (
+                    <option key={sexo} value={sexo}>{formatearEnum(sexo)}</option>
+                  ))}
+                </select>
+              </label>
 
+              <label className="text-sm text-slate-600">
+                Nacido desde
+                <input type="date" name="nacimientoDesde" value={filtros.nacimientoDesde} onChange={cambiarFiltro} className={estiloCampo} />
+              </label>
+
+              <label className="text-sm text-slate-600">
+                Nacido hasta
+                <input type="date" name="nacimientoHasta" value={filtros.nacimientoHasta} onChange={cambiarFiltro} className={estiloCampo} />
+              </label>
+
+              {cuenta && (
+                <>
+                  <label className="text-sm text-slate-600">
+                    Estado
+                    <select name="estado" value={filtros.estado} onChange={cambiarFiltro} className={`${estiloCampo} capitalize`}>
+                      <option value="">Todos</option>
+                      {ESTADOS.map((estado) => (
+                        <option key={estado} value={estado}>{formatearEnum(estado)}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="text-sm text-slate-600">
+                    Ingresó desde
+                    <input type="date" name="ingresoDesde" value={filtros.ingresoDesde} onChange={cambiarFiltro} className={estiloCampo} />
+                  </label>
+
+                  <label className="text-sm text-slate-600">
+                    Ingresó hasta
+                    <input type="date" name="ingresoHasta" value={filtros.ingresoHasta} onChange={cambiarFiltro} className={estiloCampo} />
+                  </label>
+                </>
+              )}
+            </div>
+            {hayFiltros && (
+              <button
+                type="button"
+                onClick={() => setFiltros(FILTROS_VACIOS)}
+                className="cursor-pointer text-sm font-medium text-emerald-700 underline"
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
           {cargando ? (
             <p className="text-slate-500">Cargando...</p>
           ) : animalesVisibles.length === 0 ? (
             <p className="rounded-lg bg-slate-50 p-6 text-center text-slate-500">
               {cuenta ? "No hay animales registrados." : "Por ahora no hay animales en el refugio."}
+            </p>
+          ) : animalesFiltrados.length === 0 ? (
+            <p className="rounded-lg bg-slate-50 p-6 text-center text-slate-500">
+              Ningún animal coincide con los filtros.
             </p>
           ) : (
             // overflow-x-auto: en pantallas chicas la tabla se desliza en vez de romper la página
@@ -473,7 +598,7 @@ function AnimalesPage({ cuenta }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {animalesVisibles.map((animal) => (
+                  {animalesFiltrados.map((animal) => (
                     <tr
                       key={animal.id}
                       className={`border-b border-slate-100 hover:bg-slate-50 ${editandoId === animal.id ? "bg-emerald-50" : ""}`}
