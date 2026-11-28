@@ -21,6 +21,7 @@ const DATOS_PUBLICOS = {
   peso: true,
   fotografiaUrl: true,
   estado: true,
+  fechaIngreso: true,
 };
 
 // la fecha de nacimiento no puede ser futura ni superar la edad máxima de su especie
