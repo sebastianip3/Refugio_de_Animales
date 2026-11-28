@@ -63,7 +63,10 @@ export function listarAnimales(filtros = {}, esPersonal = false) {
   if (esPersonal){
   return prisma.animal.findMany({
     where: filtros,
-    include: { especie: true },
+    include: { especie: true,
+      //cuenta cuantos registros tiene
+     _count: { select: { adopciones: true, registrosClinicos: true, cuidados: true } }, 
+     },
     orderBy: { fechaIngreso: 'desc' },
   });
   }

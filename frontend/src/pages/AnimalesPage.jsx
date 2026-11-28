@@ -103,6 +103,18 @@ function camposUltimoIntento(animal, datos) {
   return campos.filter((c) => c.definido && c.cambio && c.usados === c.maximo - 1).map((c) => c.texto);
 }
 
+// devuelve por qué no se puede eliminar, o null si sí se puede
+function motivoNoEliminar(animal) {
+  if (["FALLECIDO", "EXTRAVIADO"].includes(animal.estado)) {
+    return "Un animal fallecido o extraviado queda como registro";
+  }
+  const { adopciones = 0, registrosClinicos = 0, cuidados = 0 } = animal._count ?? {};
+  if (adopciones + registrosClinicos + cuidados > 0) {
+    return "Tiene historial: registra su egreso en lugar de eliminarlo";
+  }
+  return null;
+}
+
 // cuenta: sesión del personal 
 function AnimalesPage({ cuenta }) {
   const [animales, setAnimales] = useState([]);
@@ -522,7 +534,9 @@ function AnimalesPage({ cuenta }) {
                             <button
                               type="button"
                               onClick={() => handleEliminar(animal)}
-                              className="cursor-pointer rounded-md border border-red-200 px-3 py-1 text-red-600 hover:bg-red-50"
+                              disabled={Boolean(motivoNoEliminar(animal))}
+                              title={motivoNoEliminar(animal) ?? undefined}
+                              className="cursor-pointer rounded-md border border-red-200 px-3 py-1 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               Eliminar
                             </button>
