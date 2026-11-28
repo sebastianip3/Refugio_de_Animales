@@ -8,6 +8,7 @@ import {
 } from "../schemas/animal.schema.js";
 import { estilosUI } from "../components/EstilosUI.jsx";
 import { puedeRegistrarAnimales, puedeEditarAnimales, puedeEliminarAnimales } from "../utils.js";
+import { HistorialClinicoAnimal } from "./AdopcionesPage.jsx";
 
 const FORMULARIO_VACIO = {
   nombre: "",
@@ -64,7 +65,7 @@ const COLOR_ESTADO = {
   EN_ADOPCION: "bg-indigo-100 text-indigo-800",
   ADOPTADO: "bg-emerald-100 text-emerald-800",
   NO_ADOPTABLE: "bg-rose-100 text-rose-800",
-  FALLECIDO: "bg-slate-200 text-slate-700",
+  FALLECIDO: "bg-slate-800 text-white",
   EXTRAVIADO: "bg-purple-100 text-purple-800",
 };
 // Etiqueta + campo + mensaje de error
@@ -156,14 +157,141 @@ function cumpleFiltros(animal, filtros, esPersonal) {
   return true;
 }
 
-// cuenta: sesión del personal 
-function AnimalesPage({ cuenta }) {
+// edad aproximada: "3 meses", "2 años"
+function calcularEdad(fechaNacimiento) {
+  if (!fechaNacimiento) return null;
+  const [anio, mes] = fechaNacimiento.slice(0, 7).split("-").map(Number);
+  const hoy = new Date();
+  const meses = (hoy.getFullYear() - anio) * 12 + (hoy.getMonth() + 1 - mes);
+
+  if (meses < 1) return "Menos de 1 mes";
+  if (meses < 12) return `${meses} ${meses === 1 ? "mes" : "meses"}`;
+  const anios = Math.floor(meses / 12);
+  return `${anios} ${anios === 1 ? "año" : "años"}`;
+}
+
+// un dato de la ficha: título chico arriba y valor abajo
+function Dato({ titulo, valor }) {
+  return (
+    <div>
+      <dt className="text-rose-400">{titulo}</dt>
+      <dd className="font-medium capitalize text-slate-800">{valor || "—"}</dd>
+    </div>
+  );
+}
+
+// ficha del animal; el personal ve además los datos internos
+function FichaAnimal({ animal, esPersonal, onCerrar, onAdoptar, onVerHistorial }) {
+  const nombre = animal.nombre || "Sin nombre";
+  const edad = calcularEdad(animal.fechaNacimiento);
+  const esAdoptable = animal.estado === "ADOPTABLE";
+  const diasEnRefugio = Math.floor((Date.now() - new Date(animal.fechaIngreso)) / (1000 * 60 * 60 * 24));
+
+  return (
+    // fondo oscuro: al hacer clic afuera se cierra
+    <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-900/50 p-4" onClick={onCerrar}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-ficha"
+        className="grid max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-linear-to-br from-rose-50 via-white to-pink-50 shadow-2xl ring-1 ring-rose-100 md:grid-cols-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* foto grande */}
+        {animal.fotografiaUrl ? (
+          <img src={animal.fotografiaUrl} alt={nombre} className="h-72 w-full object-cover md:h-full md:min-h-[28rem]" />
+        ) : (
+          <div className="flex h-72 items-center justify-center bg-rose-100 text-7xl md:h-full">🐾</div>
+        )}
+
+        <div className="space-y-5 p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              {esAdoptable && <p className="text-sm font-semibold uppercase tracking-wide text-rose-500">💕 Busca un hogar</p>}
+              <h2 id="titulo-ficha" className="text-4xl font-bold text-rose-950">{nombre}</h2>
+            </div>
+            <button type="button" onClick={onCerrar} aria-label="Cerrar" className="cursor-pointer text-3xl leading-none text-rose-300 hover:text-rose-600">
+              ×
+            </button>
+          </div>
+
+          {/* etiquetas: especie, sexo y edad */}
+          <div className="flex flex-wrap gap-2">
+            {[animal.especie?.nombre, formatearEnum(animal.sexo), edad].filter(Boolean).map((etiqueta) => (
+              <span key={etiqueta} className="rounded-full border border-rose-200 bg-white px-3 py-1 text-sm capitalize text-rose-700">
+                {etiqueta}
+              </span>
+            ))}
+          </div>
+
+          {esAdoptable && (
+            <p className="rounded-2xl bg-rose-100/70 p-4 font-semibold text-rose-700 ring-1 ring-rose-200">
+              🏡 {diasEnRefugio} {diasEnRefugio === 1 ? "día" : "días"} esperando un hogar
+            </p>
+          )}
+
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <Dato titulo="Fecha de nacimiento" valor={animal.fechaNacimiento && formatearFecha(animal.fechaNacimiento)} />
+            <Dato titulo="Peso" valor={animal.peso && `${animal.peso} kg`} />
+            {esPersonal && (
+              <>
+                <Dato titulo="Estado" valor={formatearEnum(animal.estado)} />
+                <Dato titulo="Ingreso" valor={new Date(animal.fechaIngreso).toLocaleDateString("es-CL")} />
+                <Dato titulo="Chip" valor={animal.numeroChip} />
+                <Dato titulo="Estado general" valor={animal.estadoGeneral} />
+                {animal.motivoEgreso && (
+                  <>
+                    <Dato titulo="Motivo de egreso" valor={animal.motivoEgreso} />
+                    <Dato titulo="Fecha de egreso" valor={new Date(animal.fechaEgreso).toLocaleDateString("es-CL")} />
+                  </>
+                )}
+              </>
+            )}
+          </dl>
+
+          {/* texto genérico de adopción (las observaciones son internas y no se muestran aquí) */}
+          <p className="whitespace-pre-line text-slate-700">
+            {esAdoptable
+              ? `${animal.nombre || "Este animal"} está buscando una familia que le dé cariño y un hogar para siempre. Adoptar es un compromiso para toda la vida: antes de enviar tu solicitud, asegúrate de contar con el tiempo, el espacio y los recursos para cuidarlo. El equipo del refugio revisará tu solicitud y te contactará para coordinar una visita.`
+              : "Por ahora este animal no está disponible para adopción: puede que esté en evaluación, en tratamiento o con una solicitud en curso. Vuelve a revisar más adelante."}
+          </p>
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => onAdoptar(animal.id)}
+              disabled={!esAdoptable}
+              className="w-full cursor-pointer rounded-2xl bg-rose-500 px-4 py-3 text-lg font-semibold text-white shadow-lg shadow-rose-200 hover:bg-rose-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
+            >
+              {!esAdoptable
+                ? "Por el momento no se puede adoptar"
+                : `❤️ Quiero adoptar a ${animal.nombre || "este animal"}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => onVerHistorial(animal)}
+              className="w-full cursor-pointer rounded-2xl border-2 border-rose-200 bg-white px-4 py-3 font-semibold text-rose-700 hover:bg-rose-50"
+            >
+              Ver historial clínico
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// cuenta: sesión del personal, onAdoptar: lleva a Adopciones con el animal elegido
+function AnimalesPage({ cuenta, onAdoptar }) {
   const [animales, setAnimales] = useState([]);
   const [especies, setEspecies] = useState([]);
   const [editandoId, setEditandoId] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  // animal cuya ficha o historial clínico está abierto (null = cerrado)
+  const [fichaAbierta, setFichaAbierta] = useState(null);
+  const [historialAbierto, setHistorialAbierto] = useState(null);
 
   const {
     register,
@@ -274,8 +402,6 @@ function AnimalesPage({ cuenta }) {
   const puedeEliminar = puedeEliminarAnimales(cuenta); // solo administrador
   // el formulario solo le aparece al editar al encargado de adopciones
   const mostrarFormulario = puedeRegistrar || (puedeEditar && editandoId);
-  // si no puede editar ni eliminar, no se muestra la columna "Acciones"
-  const tieneAcciones = puedeEditar || puedeEliminar;
   // el usuario sin sesion solo ve animales que siguen en el refugio
   const animalesVisibles = cuenta ? animales : animales.filter((animal) => !ESTADOS_BLOQUEADOS.includes(animal.estado));
 
@@ -594,7 +720,7 @@ function AnimalesPage({ cuenta }) {
                     <th className="px-3 py-3">Peso (kg)</th>
                   {cuenta && <th className="px-3 py-3">Estado</th> }
                   {cuenta && <th className="px-3 py-3">Ingreso</th> }
-                    {tieneAcciones && <th className="px-3 py-3 text-right">Acciones</th>}
+                    <th className="px-3 py-3 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -631,15 +757,22 @@ function AnimalesPage({ cuenta }) {
                       </td>
                       )}
                       {cuenta && <td className="px-3 py-3">{new Date(animal.fechaIngreso).toLocaleDateString("es-CL")}</td>}
-                      {tieneAcciones && (
                       <td className="px-3 py-3">
                         <div className="flex justify-end gap-2">
+                          {/* Ver ficha: lo ve cualquiera */}
+                          <button
+                            type="button"
+                            onClick={() => setFichaAbierta(animal)}
+                            className="cursor-pointer rounded-md border border-emerald-300 px-3 py-1 text-emerald-700 hover:bg-emerald-50"
+                          >
+                            Ver
+                          </button>
                           {/* Editar y encontrado requieren permiso de editar*/}
                           {puedeEditar && (animal.estado === "EXTRAVIADO" ? (
                             <button
                               type="button"
                               onClick={() => handleEncontrado(animal)}
-                              className="cursor-pointer rounded-md border border-emerald-300 px-3 py-1 text-emerald-700 hover:bg-emerald-50"
+                              className="cursor-pointer rounded-md border border-amber-300 bg-amber-50 px-3 py-1 text-amber-800 hover:bg-amber-100"
                             >
                               Encontrado
                             </button>
@@ -649,7 +782,7 @@ function AnimalesPage({ cuenta }) {
                               onClick={() => handleEditar(animal)}
                               disabled={ESTADOS_BLOQUEADOS.includes(animal.estado)}
                               title={ESTADOS_BLOQUEADOS.includes(animal.estado) ? "Este animal ya no está en el refugio" : undefined}
-                              className="cursor-pointer rounded-md border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="cursor-pointer rounded-md border border-blue-700 px-3 py-1 text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               Editar
                             </button>
@@ -668,7 +801,6 @@ function AnimalesPage({ cuenta }) {
                           )}
                         </div>
                       </td>
-                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -677,6 +809,19 @@ function AnimalesPage({ cuenta }) {
           )}
         </div>
       </div>
+
+      {fichaAbierta && (
+        <FichaAnimal
+          animal={fichaAbierta}
+          esPersonal={Boolean(cuenta)}
+          onCerrar={() => setFichaAbierta(null)}
+          onAdoptar={onAdoptar}
+          onVerHistorial={setHistorialAbierto}
+        />
+      )}
+      {historialAbierto && (
+        <HistorialClinicoAnimal animal={historialAbierto} onCerrar={() => setHistorialAbierto(null)} />
+      )}
     </section>
   );
 }

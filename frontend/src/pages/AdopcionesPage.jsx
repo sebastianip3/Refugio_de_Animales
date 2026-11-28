@@ -712,7 +712,7 @@ function ProximasVisitas({ visitas, onAbrirSeguimiento }) {
 
 // Registro clínico del animal de una solicitud, para que el encargado evalúe la adopción.
 // Es solo lectura: los registros los crea y edita el veterinario
-function HistorialClinicoAnimal({ animal, onCerrar }) {
+export function HistorialClinicoAnimal({ animal, onCerrar }) {
   const [registros, setRegistros] = useState(null);
   const [error, setError] = useState("");
 
@@ -961,7 +961,7 @@ function ConsultaSolicitud() {
   );
 }
 
-function AdopcionesPage({ cuenta }) {
+function AdopcionesPage({ cuenta, animalParaAdoptar }) {
   const esEncargado = puedeEvaluarAdopciones(cuenta);
 
   const [adopciones, setAdopciones] = useState([]);
@@ -983,6 +983,7 @@ function AdopcionesPage({ cuenta }) {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(adopcionFormSchema),
@@ -1020,6 +1021,13 @@ function AdopcionesPage({ cuenta }) {
   useEffect(() => {
     cargarDatos();
   }, [esEncargado]);
+
+  // si se llegó desde la ficha de un animal, se deja elegido en el formulario
+  useEffect(() => {
+    if (animalParaAdoptar && animales.length > 0) {
+      setValue("animalId", String(animalParaAdoptar), { shouldValidate: true });
+    }
+  }, [animalParaAdoptar, animales]);
 
   const animalesEnProceso = new Set(idsEnProceso);
 
