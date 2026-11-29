@@ -1,5 +1,6 @@
 import { COMUNAS } from "./adopcion.schema.js";
 import { z } from "zod";
+import { SOLO_LETRAS } from "./animal.schema.js";
 
 function rutValido(rut) {
   const [cuerpo, dv] = rut.split("-");
@@ -33,8 +34,8 @@ const rutSchema = z
         .number({error: "Ingrese un número"})
         .positive("El peso debe ser mayor a 0")
         .max(150, "El peso no puede ser mayor a 150 kg"),
-    tutorNombre: z.string().trim().min(2, "Minimo 2 caracteres").max(100, "Maximo 100 caracteres"),
-    tutorApellido: z.string().trim().min(2,"Minimo 2 caracteres").max(100, "Maximo 100 caracteres"),
+    tutorNombre: z.string().trim().min(2, "Minimo 2 caracteres").max(100, "Maximo 100 caracteres").regex(SOLO_LETRAS, 'Solo puede tener letras'),
+    tutorApellido: z.string().trim().min(2,"Minimo 2 caracteres").max(100, "Maximo 100 caracteres").regex(SOLO_LETRAS, 'Solo puede tener letras'),
     tutorRut: rutSchema,
     tutorEmail: z.string().trim().email("Correo invalido").max(150, "Maximo 150 caracteres"),
     tutorComuna: z.enum(Object.values(COMUNAS), {error: "Debe seleccionar su comuna"}),
