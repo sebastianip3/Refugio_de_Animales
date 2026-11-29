@@ -158,17 +158,14 @@ function CuidadosPage({ cuenta, onIniciarSesion }) {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="px-3 py-3">ID del animal</th>
                     <th className="px-3 py-3">Nombre del animal</th>
                     <th className="px-3 py-3">Ayudante encargado</th>
-                    <th className="px-3 py-3">ID del ayudante</th>
                   </tr>
                 </thead>
                 <tbody>
                   {animales.map((animal) => (
                     <Fragment key={animal.id}>
                       <tr className="border-b border-slate-100 hover:bg-slate-50">
-                        <td className="px-3 py-3 text-slate-500">{animal.id}</td>
                         <td className="px-3 py-3 font-medium text-slate-800">
                           {animal.nombre || "Sin nombre"}
                         </td>
@@ -197,13 +194,10 @@ function CuidadosPage({ cuenta, onIniciarSesion }) {
                             </button>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-slate-500">
-                          {animal.cuidador?.id ?? "—"}
-                        </td>
                       </tr>
                       {animalAbiertoId === animal.id && !animal.cuidador && (
                         <tr className="border-b border-slate-100 bg-slate-50">
-                          <td colSpan="4" className="px-3 py-4">
+                          <td colSpan="2" className="px-3 py-4">
                             <form onSubmit={(event) => guardarAsignacion(event, animal.id)}>
                               <fieldset className="rounded-lg border border-slate-200 bg-white p-4" disabled={guardando}>
                                 <legend className="px-2 font-medium text-slate-700">
@@ -239,7 +233,7 @@ function CuidadosPage({ cuenta, onIniciarSesion }) {
                                       <option value="">Selecciona un voluntario</option>
                                       {personasDisponibles.map((persona) => (
                                         <option key={persona.id} value={persona.id}>
-                                          {persona.nombre} {persona.apellido} (ID: {persona.id})
+                                          {persona.nombre} {persona.apellido}
                                         </option>
                                       ))}
                                     </select>
