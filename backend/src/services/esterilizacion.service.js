@@ -277,6 +277,12 @@ export async function actualizarInscripcion(id, data) {
     throw new AppError(409, `La inscripción ya está ${actual.estado} y no puede cambiar de estado`);
   }
 
+  // la asistencia solo se puede registrar cuando la jornada ya comenzó
+  const registraAsistencia = data.estado === 'ASISTIO' || data.estado === 'NO_ASISTIO';
+  if (registraAsistencia && actual.jornada.fecha > new Date()) {
+    throw new AppError(409, 'La asistencia se registra desde el día y hora de la jornada');
+  }
+
   const inscripcion = await prisma.inscripcionEsterilizacion.update({
     where: { id: id },
     data: data,

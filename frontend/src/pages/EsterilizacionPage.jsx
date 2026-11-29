@@ -206,6 +206,8 @@ function ListaInscritos({ jornada, onCerrar }) {
   const [inscritos, setInscritos] = useState([]);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  // antes de la jornada solo se puede cancelar; la asistencia se marca desde ese día
+  const jornadaComenzo = new Date(jornada.fecha) <= new Date();
 
   const cargarInscritos = () => {
     esterilizacionApi
@@ -310,8 +312,8 @@ function ListaInscritos({ jornada, onCerrar }) {
                         <option value="" disabled>
                           Confirmada
                         </option>
-                        <option value="ASISTIO">Asistió</option>
-                        <option value="NO_ASISTIO">No asistió</option>
+                       {jornadaComenzo && <option value="ASISTIO">Asistió</option>}
+                       {jornadaComenzo && <option value="NO_ASISTIO">No asistió</option>}
                         <option value="CANCELADA">Cancelar</option>
                       </select>
                     ) : (
