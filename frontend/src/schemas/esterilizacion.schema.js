@@ -91,6 +91,6 @@ const rutSchema = z
     lugar: z.string().min(1, "Debe seleccionar un lugar"),
     comuna: z.enum(Object.values(COMUNAS), {error: "Debe seleccionar una comuna"}),
     sector: z.string().min(1,"Debe seleccionar el sector"),
-    cuposTotales: z.coerce.number({ error: "Ingrese número"}).int("Debe numero entero").min(1, "Debe haber al menos 1 cupos"),
+    cuposTotales: z.coerce.number({ error: "Ingrese número"}).int("Debe numero entero").min(1, "Debe haber al menos 1 cupos").max(200, 'Una jornada puede tener máximo 200 cupos'),
     indicacionesPostOperatorias: z.string().trim().min(1, "Debe escribir las indicaciones"),
   });

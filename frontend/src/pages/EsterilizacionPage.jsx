@@ -170,7 +170,7 @@ function FormularioJornada({ jornada, onGuardar, onCancelar }) {
       </Campo>
 
       <Campo id="cuposTotales" etiqueta="Cupos totales" error={errors.cuposTotales}>
-        <input id="cuposTotales" type="number" step="1" min="1"
+        <input id="cuposTotales" type="number" step="1" min="1" max="200"
         onKeyDown={(e) => ["-", "+", "e", "E", ".", ","].includes(e.key) && e.preventDefault()} {...register("cuposTotales")} className={estiloInput} />
       </Campo>
 

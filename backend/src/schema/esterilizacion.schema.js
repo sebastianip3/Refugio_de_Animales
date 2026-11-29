@@ -15,7 +15,7 @@ export const jornadaSchema = z.object({
   lugar: z.string().trim().min(3).max(255),
   comuna: z.string().trim().min(2).max(100),
   sector: z.string().trim().min(2).max(100),
-  cuposTotales: z.number().int().min(1),
+  cuposTotales: z.number().int('Debe ser número entero').min(1, 'Debe haber minimo 1 cupo').max(200, 'Una jornada puede tener máximo 200 cupos'),
   indicacionesPostOperatorias: z.string().trim().min(1),
 });
 
