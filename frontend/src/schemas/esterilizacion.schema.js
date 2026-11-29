@@ -56,41 +56,46 @@ const rutSchema = z
   .refine(rutValido, "RUT inválido")
   .refine((valor) => !/^(\d)\1+-/.test(valor), "RUT inválido");
 
-  export const inscripcionFormSchema = (nombreEspecie) =>
-    z.object({
+export const inscripcionFormSchema = (nombreEspecie) =>
+  z.object({
     especieId: z.coerce.number().int().positive("Debe seleccionar especie"),
-    sexo: z.enum(["MACHO", "HEMBRA"], {error: "Debe seleccionar sexo"}),
-    tamano: z.enum(["PEQUENO", "MEDIANO", "GRANDE"], {error: "Debe seleccionar tamaño"}),
+    sexo: z.enum(["MACHO", "HEMBRA"], { error: "Debe seleccionar sexo" }),
+    tamano: z.enum(["PEQUENO", "MEDIANO", "GRANDE"], { error: "Debe seleccionar tamaño" }),
     pesoEstimado: z.coerce
-        .number({error: "Ingrese un número"})
-        .positive("El peso debe ser mayor a 0")
-        .max(150,'El peso del animal no es recomendable para su esterilización. Si crees que es un error, comunícate con el refugio: refugio.animales67@gmail.com'),
-    tutorNombre: z.string().trim().min(2, "Minimo 2 caracteres").max(100, "Maximo 100 caracteres").regex(SOLO_LETRAS, 'Solo puede tener letras'),
-    tutorApellido: z.string().trim().min(2,"Minimo 2 caracteres").max(100, "Maximo 100 caracteres").regex(SOLO_LETRAS, 'Solo puede tener letras'),
+      .number({ error: "Ingrese un número" })
+      .positive("El peso debe ser mayor a 0")
+      .max(150, MENSAJE_PESO_NO_PERMITIDO),
+    tutorNombre: z.string().trim().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres").regex(SOLO_LETRAS, "Solo puede tener letras"),
+    tutorApellido: z.string().trim().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres").regex(SOLO_LETRAS, "Solo puede tener letras"),
     tutorRut: rutSchema,
-    tutorEmail: z.string().trim().email("Correo invalido").max(150, "Maximo 150 caracteres"),
-    tutorComuna: z.enum(Object.values(COMUNAS), {error: "Debe seleccionar su comuna"}),
-    tutorSector: z.string().trim().min(2, "Minimo 2 caracteres").max(100, "Maximo 100 caracteres"),
+    tutorEmail: z.string().trim().email("Correo inválido").max(150, "Máximo 150 caracteres"),
+    tutorComuna: z.enum(Object.values(COMUNAS), { error: "Debe seleccionar su comuna" }),
+    tutorSector: z.string().trim().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres"),
   })
-    .refine((datos) => pesoPermitido(nombreEspecie, datos.pesoEstimado), {
-        error: MENSAJE_PESO_NO_PERMITIDO,
-        path: ["pesoEstimado"],
-      })
-    .refine((datos) => pesoCalzaConTamano(nombreEspecie, datos.tamano, datos.pesoEstimado), {
-        error: "El peso no corresponde al tamaño elegido",
-        path: ["pesoEstimado"],
+  .refine((datos) => pesoPermitido(nombreEspecie, datos.pesoEstimado), {
+    error: MENSAJE_PESO_NO_PERMITIDO,
+    path: ["pesoEstimado"],
+  })
+  .refine((datos) => pesoCalzaConTamano(nombreEspecie, datos.tamano, datos.pesoEstimado), {
+    error: "El peso no corresponde al tamaño elegido",
+    path: ["pesoEstimado"],
   });
 
-  export const jornadaFormSchema = z.object({
-    nombre: z.string().trim().min(3, "Minimo 3 caracteres").max(150, "Maximo 150 caracteres"),
-    fecha: z
+export const jornadaFormSchema = z.object({
+  nombre: z.string().trim().min(3, "Minimo 3 caracteres").max(150, "Maximo 150 caracteres"),
+  descripcion: z
+    .string()
+    .trim()
+    .min(1, "Debes ingresar una descripción")
+    .max(2000, "Máximo 2000 caracteres"),
+  fecha: z
     .string()
     .min(1, "Debe ingresar fecha")
     .refine((valor) => new Date(valor) > new Date(), "La fecha debe ser futura")
     .transform((valor) => new Date(valor).toISOString()),
-    lugar: z.string().min(1, "Debe seleccionar un lugar"),
-    comuna: z.enum(Object.values(COMUNAS), {error: "Debe seleccionar una comuna"}),
-    sector: z.string().min(1,"Debe seleccionar el sector"),
-    cuposTotales: z.coerce.number({ error: "Ingrese número"}).int("Debe numero entero").min(1, "Debe haber al menos 1 cupos").max(200, 'Una jornada puede tener máximo 200 cupos'),
-    indicacionesPostOperatorias: z.string().trim().min(1, "Debe escribir las indicaciones"),
-  });
+  lugar: z.string().min(1, "Debe seleccionar un lugar"),
+  comuna: z.enum(Object.values(COMUNAS), { error: "Debe seleccionar una comuna" }),
+  sector: z.string().min(1, "Debe seleccionar el sector"),
+  cuposTotales: z.coerce.number({ error: "Ingrese número" }).int("Debe ser número entero").min(1, "Debe haber al menos 1 cupo").max(200, "Una jornada puede tener máximo 200 cupos"),
+  indicacionesPostOperatorias: z.string().trim().min(1, "Debe escribir las indicaciones"),
+});

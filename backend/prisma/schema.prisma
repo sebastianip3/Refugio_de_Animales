@@ -351,6 +351,9 @@ model RegistroClinico {
 model JornadaEsterilizacion {
   id           Int      @id @default(autoincrement())
   nombre       String   @db.VarChar(150)
+  // Predeterminado vacío para conservar las jornadas antiguas al migrar.
+  descripcion  String   @default("") @db.Text
+  publicado    Boolean  @default(false)
   fecha        DateTime
   lugar        String   @db.VarChar(255)
   comuna       String   @db.VarChar(100)

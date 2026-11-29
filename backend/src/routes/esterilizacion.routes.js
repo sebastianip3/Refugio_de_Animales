@@ -1,18 +1,19 @@
 import { Router } from 'express';
 import { autenticar, autorizar } from '../middleware/auth.middleware.js';
 import{
-    listarJornadas, listarJornadasDisponibles, obtenerJornada, crearJornada, actualizarJornada,
+    listarJornadas, listarJornadasDisponibles, listarJornadasPublicas, obtenerJornada, crearJornada, actualizarJornada,
     abrirFormulario, cerrarFormulario, eliminarJornada,
     crearInscripcion, listarInscripciones, obtenerInscripcion, actualizarInscripcion, reenviarComprobante,
 } from '../controllers/esterilizacion.controller.js';
 
 const router = Router();
 
-const permisoPersonal = [autenticar, autorizar('ADMINISTRADOR', 'TRABAJADOR', 'VOLUNTARIO')];;
+const permisoPersonal = [autenticar, autorizar('ADMINISTRADOR', 'TRABAJADOR', 'VOLUNTARIO')];
 
 // jornadas
 router.get('/jornadas', permisoPersonal, listarJornadas);
 router.get('/jornadas/disponibles', listarJornadasDisponibles);
+router.get('/jornadas/publicas', listarJornadasPublicas);
 router.get('/jornadas/:id', obtenerJornada);
 router.post('/jornadas', permisoPersonal, crearJornada);
 router.patch('/jornadas/:id', permisoPersonal, actualizarJornada);

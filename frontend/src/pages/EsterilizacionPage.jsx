@@ -114,8 +114,18 @@ function FormularioJornada({ jornada, onGuardar, onCancelar }) {
     resolver: zodResolver(jornadaFormSchema),
     mode: "onTouched",
     defaultValues: jornada
-      ? { ...jornada, fecha: aFechaLocal(jornada.fecha)}
-      : { comuna: "", lugar: "", sector: "" },
+      ? {
+        ...jornada,
+        descripcion: jornada.descripcion ?? "",
+        fecha: aFechaLocal(jornada.fecha),
+      }
+      : {
+        nombre: "",
+        descripcion: "",
+        comuna: "",
+        lugar: "",
+        sector: "",
+      },
   });
 
   const comunaElegida = watch("comuna");
@@ -136,42 +146,61 @@ function FormularioJornada({ jornada, onGuardar, onCancelar }) {
         <input id="nombre" {...register("nombre")} className={estiloInput} />
       </Campo>
 
+      <div className="sm:col-span-2">
+        <Campo id="descripcion" etiqueta="Descripción pública del evento" error={errors.descripcion}>
+          <textarea
+            id="descripcion"
+            rows={3}
+            maxLength={2000}
+            placeholder="Explica en qué consiste la jornada y a quién está dirigida"
+            {...register("descripcion")}
+            className={estiloInput}
+          />
+        </Campo>
+      </div>
+
       <Campo id="fecha" etiqueta="Fecha y hora" error={errors.fecha}>
         <input id="fecha" type="datetime-local" {...register("fecha")} className={estiloInput} />
       </Campo>
 
       <Campo id="comuna" etiqueta="Comuna" error={errors.comuna}>
-        <select id="comuna" {...register("comuna", {onChange: () => {
-          setValue("lugar", "");
-          setValue("sector", ""); }, })} 
+        <select id="comuna" {...register("comuna", {
+          onChange: () => {
+            setValue("lugar", "");
+            setValue("sector", "");
+          },
+        })}
           className={estiloInput} >
-            <option value="">Seleccione una comuna</option>
-            {Object.values(COMUNAS).map((nombre) => (
-              <option key={nombre} value={nombre}>{nombre}</option>
-            ))}
+          <option value="">Seleccione una comuna</option>
+          {Object.values(COMUNAS).map((nombre) => (
+            <option key={nombre} value={nombre}>{nombre}</option>
+          ))}
         </select>
       </Campo>
 
       <Campo id="lugar" etiqueta="Lugar" error={errors.lugar}>
-        <select id="lugar" disabled={!comunaElegida} {...register("lugar", {onChange: () =>
-          setValue("sector", "") })} className={estiloInput}>
-            <option value="">{comunaElegida ? "seleciona un lugar" : "Primero elija una Comuna"}</option>
-            {Object.keys(lugaresComuna).map((lugar) => (
-              <option key={lugar} value={lugar}>{lugar}</option>
-            ))}
+        <select id="lugar" disabled={!comunaElegida} {...register("lugar", {
+          onChange: () =>
+            setValue("sector", "")
+        })} className={estiloInput}>
+          <option value="">{comunaElegida ? "seleciona un lugar" : "Primero elija una Comuna"}</option>
+          {Object.keys(lugaresComuna).map((lugar) => (
+            <option key={lugar} value={lugar}>{lugar}</option>
+          ))}
         </select>
       </Campo>
 
       <Campo id="sector" etiqueta="Sector" error={errors.sector}>
         <select id="sector" disabled={!sectorLugar} {...register("sector")} className={estiloInput} >
-              <option value="">{sectorLugar ? "Seleccione el sector" : "Primero elija un lugar"}</option>
-              {sectorLugar && <option value={sectorLugar}>{sectorLugar}</option>}
+          <option value="">{sectorLugar ? "Seleccione el sector" : "Primero elija un lugar"}</option>
+          {sectorLugar && <option value={sectorLugar}>{sectorLugar}</option>}
         </select>
       </Campo>
 
       <Campo id="cuposTotales" etiqueta="Cupos totales" error={errors.cuposTotales}>
         <input id="cuposTotales" type="number" step="1" min="1" max="200"
-        onKeyDown={(e) => ["-", "+", "e", "E", ".", ","].includes(e.key) && e.preventDefault()} {...register("cuposTotales")} className={estiloInput} />
+          onKeyDown={(e) => ["-", "+", "e", "E", ".", ","].includes(e.key) && e.preventDefault()}
+          {...register("cuposTotales")} className={estiloInput} />
       </Campo>
 
       <div className="sm:col-span-2">
@@ -224,10 +253,10 @@ function ListaInscritos({ jornada, onCerrar }) {
     setMensaje("");
     const cambios = { estado };
 
-    if(estado === "CANCELADA") {
+    if (estado === "CANCELADA") {
       const motivo = window.prompt("Motivo de la cancelación (se enviará al tutor por correo): ");
 
-      if(motivo === null) {
+      if (motivo === null) {
         select.value = "";
         return
       }
@@ -318,14 +347,14 @@ function ListaInscritos({ jornada, onCerrar }) {
                       </select>
                     ) : (
                       <>
-                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${COLOR_ESTADO[inscrito.estado]}`}>
-                         {ETIQUETA[inscrito.estado]}
-                      </span>
-                      {inscrito.observaciones && (
-                        <p className="mt-2 text-xs text-slate-500">Motivo: {inscrito.observaciones}</p>
-                      )}
+                        <span className={`rounded-full px-3 py-1 text-xs font-medium ${COLOR_ESTADO[inscrito.estado]}`}>
+                          {ETIQUETA[inscrito.estado]}
+                        </span>
+                        {inscrito.observaciones && (
+                          <p className="mt-2 text-xs text-slate-500">Motivo: {inscrito.observaciones}</p>
+                        )}
                       </>
-                   )}
+                    )}
                   </td>
                   <td className="py-2 pr-4">
                     {ETIQUETA[inscrito.estadoCorreo]}
@@ -461,7 +490,7 @@ function PanelJornadas() {
             <article key={jornada.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-semibold text-slate-800">{jornada.nombre}</h2>
-                 <span
+                <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${
                     jornada.activa ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                   }`}
@@ -470,6 +499,9 @@ function PanelJornadas() {
                 </span>
               </div>
 
+              <p className="mt-2 whitespace-pre-line text-slate-600">
+                {jornada.descripcion?.trim() || "Descripción pendiente de completar"}
+              </p>
               <p className="mt-2 text-slate-600">📅 {formatearFecha(jornada.fecha)}</p>
               <p className="mt-1 text-slate-600">
                 📍 {jornada.lugar}, {jornada.comuna}
@@ -479,7 +511,30 @@ function PanelJornadas() {
                 Cupos: {ocupados} / {jornada.cuposTotales} ocupados
               </p>
 
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${jornada.publicado ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-800"
+                  }`}>
+                  {jornada.publicado ? "Publicado en Eventos" : "No publicado"}
+                </span>
+                {!jornada.publicado && !jornada.descripcion?.trim() && (
+                  <span className="text-sm text-amber-700">Edita y agrega una descripción para publicarlo.</span>
+                )}
+              </div>
+
               <div className="mt-4 flex flex-wrap gap-2">
+                {!pasada && (
+                  <button
+                    type="button"
+                    onClick={() => ejecutar(
+                      () => esterilizacionApi.actualizarJornada(jornada.id, { publicado: !jornada.publicado }),
+                      jornada.publicado ? "Jornada retirada de Eventos públicos" : "Jornada publicada en Eventos",
+                    )}
+                    disabled={!jornada.publicado && !jornada.descripcion?.trim()}
+                    className={`${estiloBotonChico} disabled:cursor-not-allowed disabled:opacity-50`}
+                  >
+                    {jornada.publicado ? "Quitar publicación" : "Publicar evento"}
+                  </button>
+                )}
                 {jornada.activa ? (
                   <button
                     type="button"

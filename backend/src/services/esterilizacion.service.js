@@ -76,10 +76,16 @@ export async function listarJornadas(filtros = {}) {
   return jornadas;
 }
 
-// jornadas que ve la comunidad
+// API de inscripción existente: jornadas con formulario abierto.
 export async function listarJornadasDisponibles() {
   const ahora = new Date();
-  return listarJornadas({ activa: true, fecha: { gt: ahora } });
+  return listarJornadas({ publicado: true, activa: true, fecha: { gt: ahora } });
+}
+
+// Lista pública de Eventos: una jornada publicada continúa visible
+// aunque se cierre la inscripción. Publicación y formulario son independientes.
+export async function listarJornadasPublicas() {
+  return listarJornadas({ publicado: true, fecha: { gt: new Date() } });
 }
 
 export async function obtenerJornada(id) {
@@ -99,6 +105,7 @@ export async function crearJornada(data) {
   }
 
   data.activa = false;
+  data.publicado = false;
   return prisma.jornadaEsterilizacion.create({ data: data });
 }
 
@@ -138,8 +145,20 @@ async function avisarCambios(jornada, cambios) {
 export async function actualizarJornada(id, data) {
   const anterior = await obtenerJornada(id);
 
+  // Mantener la restricción añadida en main: no editar jornadas ya realizadas.
   if (anterior.fecha <= new Date()) {
     throw new AppError(409, 'No se puede editar una jornada que ya se realizó');
+  }
+
+  // Publicar solamente jornadas futuras con una descripción.
+  if (data.publicado === true) {
+    if (!(data.descripcion ?? anterior.descripcion)?.trim()) {
+      throw new AppError(400, 'Completa la descripción antes de publicar la jornada');
+    }
+    if ((data.fecha ?? anterior.fecha) <= new Date()) {
+      throw new AppError(400, 'Solo se pueden publicar jornadas futuras');
+    }
+  }
   }
 
   if (data.fecha && data.fecha <= new Date()) {
@@ -259,6 +278,9 @@ export async function crearInscripcion(jornadaId, data) {
 
       if (!jornada) {
         throw new AppError(404, 'Jornada no encontrada');
+      }
+      if (!jornada.publicado) {
+        throw new AppError(409, 'Esta jornada no está publicada');
       }
       if (!jornada.activa) {
         throw new AppError(409, 'El formulario de esta jornada no está abierto');
