@@ -159,7 +159,7 @@ export async function actualizarJornada(id, data) {
       throw new AppError(400, 'Solo se pueden publicar jornadas futuras');
     }
   }
-  }
+  
 
   if (data.fecha && data.fecha <= new Date()) {
     throw new AppError(400, 'La fecha de la jornada debe ser futura');
