@@ -265,9 +265,9 @@ model Adopcion {
   comuna         Comuna
   tipoVivienda          TipoVivienda
   tieneOtrasMascotas    Boolean
-  // De 1 a 50 si tiene otras mascotas; null si no tiene (lo asegura un CHECK en la migración)
   cantidadOtrasMascotas Int?
-  motivo         String?
+  // De 3 a 300 caracteres (el mínimo lo asegura un CHECK en la migración)
+  motivo         String         @db.VarChar(300)
   estado         EstadoAdopcion @default(PENDIENTE)
   observaciones  String?
   fechaSolicitud DateTime       @default(now())

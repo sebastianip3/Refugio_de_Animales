@@ -98,7 +98,12 @@ export const adopcionSchema = z.object({
     .min(1, 'La cantidad de mascotas debe ser al menos 1')
     .max(50, 'La cantidad de mascotas no puede ser mayor a 50')
     .nullish(),
-  motivo: z.string().trim().max(300, 'El motivo no puede superar los 300 caracteres').nullish(),
+  // Obligatorio (también en la BD): es lo principal para evaluar al adoptante
+  motivo: z
+    .string({ error: 'Debe indicar el motivo de la adopción' })
+    .trim()
+    .min(3, 'El motivo debe tener al menos 3 caracteres')
+    .max(300, 'El motivo no puede superar los 300 caracteres'),
 })
   .refine(
     (datos) => !datos.tieneOtrasMascotas || datos.cantidadOtrasMascotas != null,

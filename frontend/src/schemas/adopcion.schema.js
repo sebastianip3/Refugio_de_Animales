@@ -165,9 +165,11 @@ export const adopcionFormSchema = z.object({
   // Solo se revisa si respondió "SI" (ver el refine de abajo)
   cantidadOtrasMascotas: z.string().trim(),
 
+  // Obligatorio, de 3 a 300 caracteres (igual que en el backend)
   motivo: z
     .string()
     .trim()
+    .min(3, "El motivo debe tener al menos 3 caracteres")
     .max(300, "El motivo no puede superar los 300 caracteres"),
 })
   .refine((datos) => mensajeCantidad(datos) === null, {

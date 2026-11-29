@@ -65,9 +65,6 @@ const formatearEnum = (valor) =>
   valor.replaceAll("_", " ").toLowerCase();
 
 function aPayload(formulario) {
-  const textoONull = (valor) =>
-    valor.trim() === "" ? null : valor.trim();
-
   return {
     animalId: Number(formulario.animalId),
     nombre: formulario.nombre.trim(),
@@ -80,7 +77,7 @@ function aPayload(formulario) {
     tieneOtrasMascotas: formulario.tieneOtrasMascotas === "SI",
     cantidadOtrasMascotas:
       formulario.tieneOtrasMascotas === "SI" ? Number(formulario.cantidadOtrasMascotas) : null,
-    motivo: textoONull(formulario.motivo),
+    motivo: formulario.motivo.trim(),
   };
 }
 
@@ -1559,8 +1556,17 @@ function AdopcionesPage({ cuenta, animalParaAdoptar }) {
                 <div className="hidden md:block" aria-hidden="true" />
               )}
 
-              <Campo id="motivo" label="Motivo de la adopción" opcional error={errors.motivo} className="md:col-span-2">
-                <textarea id="motivo" rows={3} maxLength={300} className={claseCampo} {...register("motivo")} />
+              <Campo id="motivo" label="¿Por qué quiere adoptar?" error={errors.motivo} className="md:col-span-2">
+                <textarea
+                  id="motivo"
+                  rows={3}
+                  maxLength={300}
+                  placeholder="Cuéntenos por qué quiere adoptar y cómo cuidará a la mascota"
+                  className={claseCampo}
+                  {...register("motivo")}
+                />
+                {/* Contador para que sepa cuánto le falta o le queda */}
+                <p className="mt-1 text-right text-xs text-slate-400">{(watch("motivo") ?? "").trim().length}/300</p>
               </Campo>
             </div>
           </fieldset>
