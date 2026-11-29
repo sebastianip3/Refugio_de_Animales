@@ -8,6 +8,11 @@ import {
   Typography,
   Divider,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
 } from "@mui/material";
 
 // Un solo menú para todas las páginas del refugio.
@@ -42,6 +47,7 @@ export default function Layout({
   onIniciarSesion,
 }) {
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
 
   function navegar(id) {
     setMenuMovilAbierto(false);
@@ -49,6 +55,7 @@ export default function Layout({
   }
 
   function cerrarSesion() {
+    setConfirmarSalida(false);
     setMenuMovilAbierto(false);
     onCerrarSesion();
   }
@@ -70,13 +77,21 @@ export default function Layout({
           overflow: "hidden",
         }}
       >
-        <Box sx={{ px: 3, py: 3, flexShrink: 0 }}>
-          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: "-0.02em" }}>
-            🐾 Refugio
-          </Typography>
-          <Typography variant="body2" sx={{ color: "#94a3b8", mt: 0.5 }}>
-            Sistema de gestión
-          </Typography>
+        <Box sx={{ px: 2.5, py: 2.5, flexShrink: 0, display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box
+            component="img"
+            src="/refugioAnimales.jpg"
+            alt="Logo del Refugio de Animales"
+            sx={{ width: 54, height: 54, borderRadius: 2, objectFit: "cover", bgcolor: "white" }}
+          />
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.25 }}>
+              Refugio de Animales
+            </Typography>
+            <Typography variant="caption" sx={{ color: "#94a3b8" }}>
+              Protección y bienestar animal
+            </Typography>
+          </Box>
         </Box>
 
         <Divider sx={{ borderColor: "#334155" }} />
@@ -173,7 +188,7 @@ export default function Layout({
 
               <IconButton
                 type="button"
-                onClick={cerrarSesion}
+                onClick={() => setConfirmarSalida(true)}
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
                 sx={{
@@ -212,11 +227,15 @@ export default function Layout({
               }}
               sx={{
                 borderRadius: 2,
-                color: COLOR_SECUNDARIO,
-                "&:hover": { bgcolor: "#1e293b", color: "#ffffff" },
+                bgcolor: "#2563eb",
+                color: "#ffffff",
+                px: 2,
+                "&:hover": { bgcolor: "#1d4ed8", color: "#ffffff" },
+                "&:focus-visible": { outline: "2px solid #93c5fd", outlineOffset: 2 },
               }}
             >
-              <ListItemText primary="Iniciar sesión (personal)" />
+              <Box component="span" aria-hidden="true" sx={{ mr: 1.5 }}>🔐</Box>
+              <ListItemText primary="Iniciar sesión (personal)" primaryTypographyProps={{ fontWeight: 700 }} />
             </ListItemButton>
           )}
         </Box>
@@ -286,12 +305,29 @@ export default function Layout({
           >
             ☰
           </IconButton>
+          <Box component="img" src="/refugioAnimales.jpg" alt="" sx={{ width: 36, height: 36, borderRadius: 1 }} />
           <Typography sx={{ fontWeight: 700, color: "#0f172a" }}>
-            🐾 Refugio
+            Refugio de Animales
           </Typography>
         </Box>
         {children}
       </Box>
+      <Dialog
+        open={confirmarSalida}
+        onClose={() => setConfirmarSalida(false)}
+        aria-labelledby="titulo-confirmar-salida"
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle id="titulo-confirmar-salida">¿Cerrar sesión?</DialogTitle>
+        <DialogContent>
+          <Typography>¿Seguro que quieres cerrar tu sesión del refugio?</Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2.5 }}>
+          <Button onClick={() => setConfirmarSalida(false)} color="inherit">Cancelar</Button>
+          <Button onClick={cerrarSesion} color="error" variant="contained">Cerrar sesión</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

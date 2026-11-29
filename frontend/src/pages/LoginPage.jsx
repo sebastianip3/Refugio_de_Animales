@@ -37,21 +37,25 @@ function LoginPage({ onLogin, onVolver }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-900 px-4 py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-fuchsia-500/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl" />
+      <section className="relative w-full max-w-md rounded-3xl border border-white/30 bg-white p-6 shadow-2xl sm:p-8">
 
         {/* ENCABEZADO */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 text-3xl">
-            🐾
-          </div>
+          <img
+            src="/refugioAnimales.jpg"
+            alt="Logo del Refugio de Animales"
+            className="mx-auto mb-4 h-24 w-24 rounded-2xl border border-indigo-100 bg-white object-cover shadow-md"
+          />
 
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Refugio de Animales
           </h1>
 
           <p className="mt-2 text-sm text-slate-600">
-            Inicia sesión para acceder al sistema del refugio.
+            Acceso exclusivo para el personal autorizado del refugio.
           </p>
         </div>
 
@@ -128,7 +132,7 @@ function LoginPage({ onLogin, onVolver }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`${estilosUI.botonPrincipal} w-full py-3`}
+            className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-200 transition hover:from-blue-700 hover:to-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
               ? "Ingresando..."
