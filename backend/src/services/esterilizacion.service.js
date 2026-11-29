@@ -48,6 +48,14 @@ async function agregarCuposDisponibles(jornada) {
   return jornada;
 }
 
+// cierra el formulario de las jornadas cuya fecha ya pasó
+async function cerrarJornadasVencidas() {
+  await prisma.jornadaEsterilizacion.updateMany({
+    where: { activa: true, fecha: { lte: new Date() } },
+    data: { activa: false },
+  });
+}
+
 // genera el folio del comprobante
 function generarCodigoComprobante() {
   const codigo = randomUUID().slice(0, 8).toUpperCase();
@@ -56,6 +64,7 @@ function generarCodigoComprobante() {
 
 // lista las jornadas
 export async function listarJornadas(filtros = {}) {
+  await cerrarJornadasVencidas();
   const jornadas = await prisma.jornadaEsterilizacion.findMany({
     where: filtros,
     orderBy: { fecha: 'asc' },
@@ -74,6 +83,7 @@ export async function listarJornadasDisponibles() {
 }
 
 export async function obtenerJornada(id) {
+  await cerrarJornadasVencidas();
   const jornada = await prisma.jornadaEsterilizacion.findUnique({ where: { id: id } });
 
   if (!jornada) {

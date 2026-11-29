@@ -461,12 +461,12 @@ function PanelJornadas() {
             <article key={jornada.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-semibold text-slate-800">{jornada.nombre}</h2>
-                <span
+                 <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${
                     jornada.activa ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                   }`}
                 >
-                  {jornada.activa ? "Formulario abierto" : "Formulario cerrado"}
+                  {jornada.activa ? "Formulario abierto" : pasada ? "Jornada realizada" : "Formulario cerrado"}
                 </span>
               </div>
 
