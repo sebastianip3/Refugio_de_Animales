@@ -77,7 +77,7 @@ enum Comuna {
 enum TipoVivienda {
   CASA_CON_PATIO
   CASA_SIN_PATIO
-  CABANA
+  PARCELA
   DEPARTAMENTO
   CONDOMINIO
 }
@@ -263,8 +263,10 @@ model Adopcion {
   telefono       String
   direccion      String
   comuna         Comuna
-  tipoVivienda   TipoVivienda?
-  otrasMascotas  String?
+  tipoVivienda          TipoVivienda
+  tieneOtrasMascotas    Boolean
+  // De 1 a 50 si tiene otras mascotas; null si no tiene (lo asegura un CHECK en la migración)
+  cantidadOtrasMascotas Int?
   motivo         String?
   estado         EstadoAdopcion @default(PENDIENTE)
   observaciones  String?
