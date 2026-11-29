@@ -204,9 +204,21 @@ export async function listarVisitas(adopcionId) {
 // (El frontend sugiere 15 días después, pero el encargado puede elegir otro día)
 const DIAS_MINIMOS_VISITA = 1;
 
+// El seguimiento dura 1 año y 5 meses desde la adopción: después no se agendan más visitas
+export const MESES_MAXIMOS_VISITA = 17;
+
 // Medianoche UTC del día (local) de la fecha más N días, igual que las fechas del formulario
 function diaUtc(fecha, diasExtra = 0) {
   return new Date(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + diasExtra));
+}
+
+// Medianoche UTC del mismo día N meses después. Si ese mes tiene menos días,
+// se usa el último día del mes (31-01 + 1 mes = 28-02 o 29-02)
+function sumarMeses(fecha, meses) {
+  const anio = fecha.getFullYear();
+  const mes = fecha.getMonth() + meses;
+  const ultimoDiaDelMes = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(anio, mes, Math.min(fecha.getDate(), ultimoDiaDelMes)));
 }
 
 // "AAAA-MM-DD..." → "DD-MM-AAAA"
@@ -227,8 +239,8 @@ async function avisarVisita(adopcion, visita, encargado) {
   }
 }
 
-// Solo se agendan visitas a adopciones aprobadas, desde el día siguiente a la adopción,
-// y una a la vez: si ya tiene una visita agendada próxima no se agenda otra.
+// Solo se agendan visitas a adopciones aprobadas, desde el día siguiente a la adopción
+// hasta 1 año y 5 meses después, y una a la vez: si ya tiene una visita agendada próxima no se agenda otra.
 // Después de guardar se avisa al adoptante por correo
 export async function agendarVisita(adopcionId, data, encargado) {
   const { adopcion, visita } = await prisma.$transaction(async (tx) => {
@@ -248,6 +260,15 @@ export async function agendarVisita(adopcionId, data, encargado) {
       throw new AppError(
         409,
         `La visita debe ser desde el día siguiente a la adopción (desde el ${formatearDia(fechaMinima)})`
+      );
+    }
+
+    // Y como máximo 1 año y 5 meses después de la adopción (ese día incluido)
+    const fechaMaxima = sumarMeses(fechaAdopcion, MESES_MAXIMOS_VISITA);
+    if (data.fecha > fechaMaxima) {
+      throw new AppError(
+        409,
+        `La visita debe ser dentro de 1 año y 5 meses desde la adopción (hasta el ${formatearDia(fechaMaxima)})`
       );
     }
 

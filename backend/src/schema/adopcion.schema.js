@@ -6,7 +6,7 @@ export const ESTADOS_ADOPCION = ['PENDIENTE', 'EN_REVISION', 'APROBADA', 'RECHAZ
 export const ESTADOS_EN_PROCESO = ['PENDIENTE', 'EN_REVISION'];
 
 // Valores del enum TipoVivienda de Prisma
-export const TIPOS_VIVIENDA = ['CASA_CON_PATIO', 'CASA_SIN_PATIO', 'CABANA', 'DEPARTAMENTO', 'CONDOMINIO'];
+export const TIPOS_VIVIENDA = ['CASA_CON_PATIO', 'CASA_SIN_PATIO', 'PARCELA', 'DEPARTAMENTO', 'CONDOMINIO'];
 
 // Valores del enum Comuna de Prisma (comunas donde el refugio acepta adopciones)
 export const COMUNAS = [
@@ -89,10 +89,31 @@ export const adopcionSchema = z.object({
     .min(5, 'La dirección debe tener al menos 5 caracteres')
     .max(100, 'La dirección no puede superar los 100 caracteres'),
   comuna: z.enum(COMUNAS, { error: 'Debe seleccionar una comuna válida' }),
-  tipoVivienda: z.enum(TIPOS_VIVIENDA, { error: 'Tipo de vivienda inválido' }).nullish(),
-  otrasMascotas: z.string().trim().max(200, 'Otras mascotas no puede superar los 200 caracteres').nullish(),
+  tipoVivienda: z.enum(TIPOS_VIVIENDA, { error: 'Debe seleccionar un tipo de vivienda válido' }),
+  // Sí o No; si tiene, se pide cuántas (de 1 a 50)
+  tieneOtrasMascotas: z.boolean({ error: 'Debe indicar si tiene otras mascotas' }),
+  cantidadOtrasMascotas: z
+    .number({ error: 'La cantidad de mascotas debe ser un número' })
+    .int('La cantidad de mascotas debe ser un número entero')
+    .min(1, 'La cantidad de mascotas debe ser al menos 1')
+    .max(50, 'La cantidad de mascotas no puede ser mayor a 50')
+    .nullish(),
   motivo: z.string().trim().max(300, 'El motivo no puede superar los 300 caracteres').nullish(),
-});
+})
+  .refine(
+    (datos) => !datos.tieneOtrasMascotas || datos.cantidadOtrasMascotas != null,
+    {
+      message: 'Debe indicar cuántas mascotas tiene',
+      path: ['cantidadOtrasMascotas'],
+      // Revisa este campo aunque otro campo de la ficha tenga errores
+      when: (payload) => typeof payload.value?.tieneOtrasMascotas === 'boolean',
+    }
+  )
+  // Si no tiene otras mascotas, la cantidad no se guarda
+  .transform((datos) => ({
+    ...datos,
+    cantidadOtrasMascotas: datos.tieneOtrasMascotas ? datos.cantidadOtrasMascotas : null,
+  }));
 
 // Consulta pública del estado de las solicitudes: se piden el RUT y el correo juntos
 export const consultaSolicitudSchema = z.object({

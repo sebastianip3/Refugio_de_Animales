@@ -56,7 +56,8 @@ const FORMULARIO_VACIO = {
   direccion: "",
   comuna: "",
   tipoVivienda: "",
-  otrasMascotas: "",
+  tieneOtrasMascotas: "",
+  cantidadOtrasMascotas: "",
   motivo: "",
 };
 
@@ -75,10 +76,18 @@ function aPayload(formulario) {
     telefono: formulario.telefono.trim(),
     direccion: formulario.direccion.trim(),
     comuna: formulario.comuna,
-    tipoVivienda: textoONull(formulario.tipoVivienda),
-    otrasMascotas: textoONull(formulario.otrasMascotas),
+    tipoVivienda: formulario.tipoVivienda,
+    tieneOtrasMascotas: formulario.tieneOtrasMascotas === "SI",
+    cantidadOtrasMascotas:
+      formulario.tieneOtrasMascotas === "SI" ? Number(formulario.cantidadOtrasMascotas) : null,
     motivo: textoONull(formulario.motivo),
   };
+}
+
+// Texto de "¿Tiene otras mascotas?" en la ficha: "Sí (3)", "No" o "—" en solicitudes antiguas
+function textoOtrasMascotas(adopcion) {
+  if (adopcion.tieneOtrasMascotas == null) return "—";
+  return adopcion.tieneOtrasMascotas ? `Sí (${adopcion.cantidadOtrasMascotas})` : "No";
 }
 
 // Datos de la ficha que el encargado revisa antes de evaluar
@@ -90,7 +99,7 @@ const CAMPOS_FICHA = [
   { campo: "direccion", label: "Dirección" },
   { campo: "comuna", label: "Comuna" },
   { campo: "tipoVivienda", label: "Tipo de vivienda" },
-  { campo: "otrasMascotas", label: "Otras mascotas" },
+  { campo: "tieneOtrasMascotas", label: "¿Tiene otras mascotas?" },
   { campo: "motivo", label: "Motivo de la adopción" },
 ];
 
@@ -164,6 +173,8 @@ const formatearFechaVisita = (fecha) => fecha.slice(0, 10).split("-").reverse().
 // pero se sugiere automáticamente 15 días después de la adopción
 const DIAS_MINIMOS_VISITA = 1;
 const DIAS_VISITA_SUGERIDA = 15;
+// El seguimiento dura 1 año y 5 meses desde la adopción (igual que en el backend)
+const MESES_MAXIMOS_VISITA = 17;
 
 // Horarios fijos de visita (igual que en el backend). Son pocos porque entre una visita y otra
 // hay que viajar de una comuna a otra
@@ -211,6 +222,15 @@ const diasDespuesDeAdopcion = (adopcion, dias) => {
 
 // Primer día en que se puede agendar la visita: el día siguiente a la adopción
 const fechaMinimaVisita = (adopcion) => diasDespuesDeAdopcion(adopcion, DIAS_MINIMOS_VISITA);
+
+// Último día en que se puede agendar la visita: 1 año y 5 meses después de la adopción.
+// Si ese mes tiene menos días, se usa el último día del mes (igual que en el backend)
+const fechaMaximaVisita = (adopcion) => {
+  const base = fechaDeAdopcion(adopcion);
+  const mes = base.getMonth() + MESES_MAXIMOS_VISITA;
+  const ultimoDiaDelMes = new Date(base.getFullYear(), mes + 1, 0).getDate();
+  return aTextoFecha(new Date(base.getFullYear(), mes, Math.min(base.getDate(), ultimoDiaDelMes)));
+};
 
 // Visitas post adopción: el encargado agenda una visita después de aprobar la adopción.
 // Desde el día siguiente a la adopción (se sugiere 15 días después) y una a la vez
@@ -270,11 +290,15 @@ function VisitasAdopcion({ adopcion, visitasAgendadas = [], onAdopcionRechazada,
   // Si ese día ya no se puede (pasó o es antes de la última visita), se usa el primer día disponible
   const fechaSugerida = [diasDespuesDeAdopcion(adopcion, DIAS_VISITA_SUGERIDA), fechaMinima].sort().at(-1);
 
+  // Último día que se puede elegir; si ya pasó, el seguimiento terminó
+  const fechaMaxima = fechaMaximaVisita(adopcion);
+  const seguimientoTerminado = fechaMinima > fechaMaxima;
+
   useEffect(() => {
-    if (!visitasCargadas || fechaSugeridaPuesta.current) return;
+    if (!visitasCargadas || fechaSugeridaPuesta.current || seguimientoTerminado) return;
     fechaSugeridaPuesta.current = true;
     setFecha(fechaSugerida);
-  }, [visitasCargadas, fechaSugerida]);
+  }, [visitasCargadas, fechaSugerida, seguimientoTerminado]);
 
   // Si la visita es hoy, solo se pueden elegir horas posteriores a la actual
   const horaYaPaso = (dia, opcion) => dia === hoy && opcion <= ahora;
@@ -396,6 +420,12 @@ function VisitasAdopcion({ adopcion, visitasAgendadas = [], onAdopcionRechazada,
     }
     if (fecha < fechaMinima) {
       setError(`La visita se puede agendar desde el ${formatearFechaVisita(fechaMinima)}`);
+      return;
+    }
+    if (fecha > fechaMaxima) {
+      setError(
+        `La visita debe ser dentro de 1 año y 5 meses desde la adopción (hasta el ${formatearFechaVisita(fechaMaxima)})`
+      );
       return;
     }
     if (!hora) {
@@ -582,12 +612,17 @@ function VisitasAdopcion({ adopcion, visitasAgendadas = [], onAdopcionRechazada,
       )}
 
       <p className="mt-4 text-xs text-slate-500">
-        Adoptado el {aTextoFecha(fechaDeAdopcion(adopcion)).split("-").reverse().join("-")}. La visita se puede
-        agendar desde el día siguiente a la adopción y cada nueva visita debe ser después de la anterior. Fecha
-        sugerida ({DIAS_VISITA_SUGERIDA} días después de la adopción): {formatearFechaVisita(fechaSugerida)}.
+        {/* Las reglas de fechas ya las aplica el calendario (mín. y máx.), aquí solo lo útil */}
+        Adoptado el {aTextoFecha(fechaDeAdopcion(adopcion)).split("-").reverse().join("-")}.
+        {!seguimientoTerminado &&
+          ` Te sugerimos visitarlo el ${formatearFechaVisita(fechaSugerida)}, a ${DIAS_VISITA_SUGERIDA} días de su adopción.`}
       </p>
 
-      {visitaPendiente ? (
+      {seguimientoTerminado ? (
+        <p className="mt-3 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          El período de seguimiento terminó el {formatearFechaVisita(fechaMaxima)}: ya no se pueden agendar más visitas.
+        </p>
+      ) : visitaPendiente ? (
         <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
           Este adoptante ya tiene una visita agendada para el {textoVisita(visitaPendiente)}. Podrás
           agendar otra cuando pase esa fecha.
@@ -602,6 +637,7 @@ function VisitasAdopcion({ adopcion, visitasAgendadas = [], onAdopcionRechazada,
               id="fechaVisita"
               type="date"
               min={fechaMinima}
+              max={fechaMaxima}
               value={fecha}
               onChange={(e) => handleCambiarFecha(e.target.value)}
               className={claseCampo}
@@ -993,6 +1029,9 @@ function AdopcionesPage({ cuenta, animalParaAdoptar }) {
 
   const campoRut = register("rut");
   const campoTelefono = register("telefono");
+  const campoTieneMascotas = register("tieneOtrasMascotas");
+  const campoCantidadMascotas = register("cantidadOtrasMascotas");
+  const tieneOtrasMascotas = watch("tieneOtrasMascotas");
 
   const cargarDatos = async () => {
     try {
@@ -1468,7 +1507,6 @@ function AdopcionesPage({ cuenta, animalParaAdoptar }) {
               <Campo
                 id="tipoVivienda"
                 label="Tipo de vivienda"
-                opcional
                 error={errors.tipoVivienda}
                 className="md:col-span-2"
               >
@@ -1483,11 +1521,45 @@ function AdopcionesPage({ cuenta, animalParaAdoptar }) {
                 </select>
               </Campo>
 
-              <Campo id="otrasMascotas" label="Otras mascotas" opcional error={errors.otrasMascotas}>
-                <textarea id="otrasMascotas" rows={3} maxLength={200} className={claseCampo} {...register("otrasMascotas")} />
+              <Campo id="tieneOtrasMascotas" label="¿Tiene otras mascotas en su hogar?" error={errors.tieneOtrasMascotas}>
+                <select
+                  id="tieneOtrasMascotas"
+                  className={claseCampo}
+                  {...campoTieneMascotas}
+                  // Al responder "No" se borra la cantidad escrita
+                  onChange={(e) => {
+                    campoTieneMascotas.onChange(e);
+                    if (e.target.value !== "SI") setValue("cantidadOtrasMascotas", "", { shouldValidate: true });
+                  }}
+                >
+                  <option value="">Seleccione una opción</option>
+                  <option value="SI">Sí</option>
+                  <option value="NO">No</option>
+                </select>
               </Campo>
 
-              <Campo id="motivo" label="Motivo de la adopción" opcional error={errors.motivo}>
+              {tieneOtrasMascotas === "SI" ? (
+                <Campo id="cantidadOtrasMascotas" label="¿Cuántas mascotas tiene?" error={errors.cantidadOtrasMascotas}>
+                  <input
+                    type="text"
+                    id="cantidadOtrasMascotas"
+                    inputMode="numeric"
+                    placeholder="Entre 1 y 50"
+                    maxLength={2}
+                    className={claseCampo}
+                    {...campoCantidadMascotas}
+                    // Solo deja escribir números
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/\D/g, "");
+                      campoCantidadMascotas.onChange(e);
+                    }}
+                  />
+                </Campo>
+              ) : (
+                <div className="hidden md:block" aria-hidden="true" />
+              )}
+
+              <Campo id="motivo" label="Motivo de la adopción" opcional error={errors.motivo} className="md:col-span-2">
                 <textarea id="motivo" rows={3} maxLength={300} className={claseCampo} {...register("motivo")} />
               </Campo>
             </div>
@@ -1551,12 +1623,14 @@ function AdopcionesPage({ cuenta, animalParaAdoptar }) {
               {CAMPOS_FICHA.map(({ campo, label }) => (
                 <div
                   key={campo}
-                  className={["otrasMascotas", "motivo"].includes(campo) ? "min-w-0 sm:col-span-2" : "min-w-0"}
+                  className={campo === "motivo" ? "min-w-0 sm:col-span-2" : "min-w-0"}
                 >
                   <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
                   <dd className="mt-0.5 whitespace-pre-line break-words text-slate-800">
                     {campo === "tipoVivienda"
                       ? TIPOS_VIVIENDA[fichaAbierta.tipoVivienda] || "—"
+                      : campo === "tieneOtrasMascotas"
+                        ? textoOtrasMascotas(fichaAbierta)
                       : campo === "comuna"
                         ? COMUNAS[fichaAbierta.comuna] || "—"
                         : fichaAbierta[campo] || "—"}

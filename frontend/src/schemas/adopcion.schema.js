@@ -4,7 +4,7 @@ import { z } from "zod";
 export const TIPOS_VIVIENDA = {
   CASA_CON_PATIO: "Casa con patio",
   CASA_SIN_PATIO: "Casa sin patio",
-  CABANA: "Cabaña",
+  PARCELA: "Parcela",
   DEPARTAMENTO: "Departamento",
   CONDOMINIO: "Condominio",
 };
@@ -157,19 +157,33 @@ export const adopcionFormSchema = z.object({
 
   comuna: z.enum(Object.keys(COMUNAS), { error: "Debe seleccionar una comuna" }),
 
-  // Opcional: "" significa que no seleccionó
-  tipoVivienda: z.union([
-    z.literal(""),
-    z.enum(Object.keys(TIPOS_VIVIENDA), { error: "Seleccione un tipo de vivienda válido" }),
-  ]),
+  tipoVivienda: z.enum(Object.keys(TIPOS_VIVIENDA), { error: "Debe seleccionar un tipo de vivienda" }),
 
-  otrasMascotas: z
-    .string()
-    .trim()
-    .max(200, "Otras mascotas no puede superar los 200 caracteres"),
+  // Opciones "SI" o "NO" (sin elegir llega "" o null)
+  tieneOtrasMascotas: z.enum(["SI", "NO"], { error: "Debe indicar si tiene otras mascotas" }),
+
+  // Solo se revisa si respondió "SI" (ver el refine de abajo)
+  cantidadOtrasMascotas: z.string().trim(),
 
   motivo: z
     .string()
     .trim()
     .max(300, "El motivo no puede superar los 300 caracteres"),
-});
+})
+  .refine((datos) => mensajeCantidad(datos) === null, {
+    // El mensaje depende del error: vacío, letras o fuera de 1 a 10
+    error: (issue) => mensajeCantidad(issue.input),
+    path: ["cantidadOtrasMascotas"],
+    // Se revisa aunque otros campos de la ficha tengan errores, para avisar altiro
+    when: () => true,
+  });
+
+// Mensaje de error de la cantidad de mascotas, o null si está bien o no aplica
+export function mensajeCantidad({ tieneOtrasMascotas, cantidadOtrasMascotas }) {
+  if (tieneOtrasMascotas !== "SI") return null;
+  const cantidad = String(cantidadOtrasMascotas ?? "").trim();
+  if (cantidad === "") return "Indique cuántas mascotas tiene";
+  if (!/^\d+$/.test(cantidad)) return "Ingrese solo números";
+  if (Number(cantidad) < 1 || Number(cantidad) > 50) return "La cantidad debe ser entre 1 y 50";
+  return null;
+}
