@@ -7,7 +7,7 @@ import {
   EDAD_MAXIMA, PESO_MAXIMO, MAX_CAMBIOS, MAX_CAMBIOS_FECHA, fechaMinimaNacimiento,
 } from "../schemas/animal.schema.js";
 import { estilosUI } from "../components/EstilosUI.jsx";
-import { puedeRegistrarAnimales, puedeEditarAnimales, puedeEliminarAnimales } from "../utils.js";
+import { puedeGestionarAnimales, puedeEliminarAnimales } from "../utils.js";
 import { HistorialClinicoAnimal } from "./AdopcionesPage.jsx";
 
 const FORMULARIO_VACIO = {
@@ -397,11 +397,10 @@ function AnimalesPage({ cuenta, onAdoptar }) {
   const animalEditando = animales.find((animal) => animal.id === editandoId);
 
   // permisos según el rol de la cuenta 
-  const puedeRegistrar = puedeRegistrarAnimales(cuenta); // administrador, trabajador, voluntario
-  const puedeEditar = puedeEditarAnimales(cuenta); // los anteriores, encargado de adopciones
+  const puedeGestionar = puedeGestionarAnimales(cuenta); // administrador, trabajador, voluntario
   const puedeEliminar = puedeEliminarAnimales(cuenta); // solo administrador
-  // el formulario solo le aparece al editar al encargado de adopciones
-  const mostrarFormulario = puedeRegistrar || (puedeEditar && editandoId);
+  // el formulario el aparece a quien puede registrar, editar y marcar encontrado
+  const mostrarFormulario = puedeGestionar;
   // el usuario sin sesion solo ve animales que siguen en el refugio
   const animalesVisibles = cuenta ? animales : animales.filter((animal) => !ESTADOS_BLOQUEADOS.includes(animal.estado));
 
@@ -457,7 +456,7 @@ function AnimalesPage({ cuenta, onAdoptar }) {
         )}
 
        {/*formulario solo para quien tiene permiso de registrar o está editando con permiso*/}
-        {mostrarFormulario && (
+        {puedeGestionar && (
         <form
           onSubmit={handleSubmit(guardar)}
           noValidate
@@ -768,7 +767,7 @@ function AnimalesPage({ cuenta, onAdoptar }) {
                             Ver
                           </button>
                           {/* Editar y encontrado requieren permiso de editar*/}
-                          {puedeEditar && (animal.estado === "EXTRAVIADO" ? (
+                          {puedeGestionar && (animal.estado === "EXTRAVIADO" ? (
                             <button
                               type="button"
                               onClick={() => handleEncontrado(animal)}
