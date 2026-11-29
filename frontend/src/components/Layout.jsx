@@ -116,7 +116,10 @@ export default function Layout({
             ) {
               return false;
             }
-            const seccionesPrivadas = ["insumos", "cuidados", "voluntariado"];
+            if (seccion.id === "voluntariado") {
+              return ["ADMINISTRADOR", "VOLUNTARIO"].includes(cuenta?.tipo);
+            }
+            const seccionesPrivadas = ["insumos", "cuidados"];
             if (!cuenta && seccionesPrivadas.includes(seccion.id)) {
               return false;
             }

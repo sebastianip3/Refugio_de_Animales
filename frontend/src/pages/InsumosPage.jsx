@@ -148,6 +148,9 @@ function InsumosPage({ cuenta }) {
 
   // Comprobar permisos del usuario
   const esAdministrador = cuenta?.tipo === "ADMINISTRADOR";
+  const esVeterinario = cuenta?.tipo === "VETERINARIO";
+  const puedeConsumir = esAdministrador || esVeterinario;
+  const puedeVerHistorial = esAdministrador || esVeterinario;
 
 
   const totalInsumos = insumos.length;
@@ -325,7 +328,7 @@ function InsumosPage({ cuenta }) {
   // ============================
 
   const abrirMovimiento = (insumo, tipo) => {
-    if (!esAdministrador) return;
+    if (!esAdministrador && !(esVeterinario && tipo === "CONSUMO")) return;
 
     setInsumoSeleccionado(insumo);
     setTipoMovimiento(tipo);
@@ -337,7 +340,7 @@ function InsumosPage({ cuenta }) {
 
   const guardarMovimiento = async () => {
     if (
-      !esAdministrador ||
+      !(esAdministrador || (esVeterinario && tipoMovimiento === "CONSUMO")) ||
       !insumoSeleccionado ||
       guardandoMovimiento
     ) {
@@ -397,7 +400,7 @@ function InsumosPage({ cuenta }) {
   // ============================
 
   const abrirHistorial = async (insumo) => {
-    if (!esAdministrador) return;
+    if (!puedeVerHistorial) return;
 
     setInsumoSeleccionado(insumo);
     setHistorial([]);
@@ -481,9 +484,9 @@ function InsumosPage({ cuenta }) {
       >
         <Chip
           label={
-            esAdministrador ? "Administrador" : "Solo consulta"
+            esAdministrador ? "Administrador" : esVeterinario ? "Veterinario · puede consumir" : "Solo consulta"
           }
-          color={esAdministrador ? "primary" : "default"}
+          color={esAdministrador || esVeterinario ? "primary" : "default"}
         />
 
         {esAdministrador && (
@@ -731,7 +734,7 @@ function InsumosPage({ cuenta }) {
                   <TableCell>Unidad</TableCell>
                   <TableCell>Estado</TableCell>
 
-                  {esAdministrador && (
+                  {puedeConsumir && (
                     <TableCell>Acciones</TableCell>
                   )}
                 </TableRow>
@@ -741,7 +744,7 @@ function InsumosPage({ cuenta }) {
                 {insumosFiltrados.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={esAdministrador ? 6 : 5}
+                      colSpan={puedeConsumir ? 6 : 5}
                       align="center"
                     >
                       {insumos.length === 0
@@ -777,7 +780,7 @@ function InsumosPage({ cuenta }) {
                           />
                         </TableCell>
 
-                        {esAdministrador && (
+                        {puedeConsumir && (
                           <TableCell>
                             <Box
                               sx={{
@@ -786,32 +789,25 @@ function InsumosPage({ cuenta }) {
                                 flexWrap: "wrap",
                               }}
                             >
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                onClick={() =>
-                                  abrirMovimiento(
-                                    insumo,
-                                    "INGRESO"
-                                  )
-                                }
-                              >
-                                Ingresar
-                              </Button>
-
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                color="warning"
-                                onClick={() =>
-                                  abrirMovimiento(
-                                    insumo,
-                                    "RETIRO"
-                                  )
-                                }
-                              >
-                                Retirar
-                              </Button>
+                              {esAdministrador && (
+                                <>
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => abrirMovimiento(insumo, "INGRESO")}
+                                  >
+                                    Ingresar
+                                  </Button>
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="warning"
+                                    onClick={() => abrirMovimiento(insumo, "RETIRO")}
+                                  >
+                                    Retirar
+                                  </Button>
+                                </>
+                              )}
 
                               <Button
                                 size="small"

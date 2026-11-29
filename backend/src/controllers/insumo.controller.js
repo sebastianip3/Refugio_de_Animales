@@ -64,6 +64,13 @@ export async function registrarMovimientoInsumo(req, res) {
 
     const datos = movimientoInsumoSchema.parse(req.body);
 
+    // El veterinario puede consumir insumos, pero no ingresar ni retirar stock.
+    if (req.cuenta.tipo === "VETERINARIO" && datos.tipo !== "CONSUMO") {
+      return res.status(403).json({
+        message: "Los veterinarios solo pueden registrar consumo de insumos",
+      });
+    }
+
     const resultado =
       await insumoService.registrarMovimientoInsumo(
         insumoId,
