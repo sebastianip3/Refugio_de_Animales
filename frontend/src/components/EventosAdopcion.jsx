@@ -12,6 +12,39 @@ const FORM_INICIAL = {
     publicado: false,
 };
 
+// Validación de las jornadas antes de enviar al servidor (que también valida).
+export function validarJornadaAdopcion(form) {
+    const nombre = form.nombre.trim();
+    const descripcion = form.descripcion.trim();
+    const lugar = form.lugar.trim();
+    const comuna = form.comuna.trim();
+    const fecha = new Date(form.fecha);
+
+    if (nombre.length < 3 || nombre.length > 150) {
+        return "El nombre debe tener entre 3 y 150 caracteres.";
+    }
+    if (descripcion.length < 1 || descripcion.length > 2000) {
+        return "La descripción es obligatoria y no puede superar los 2000 caracteres.";
+    }
+    if (lugar.length < 3 || lugar.length > 255) {
+        return "El lugar debe tener entre 3 y 255 caracteres.";
+    }
+    if (comuna.length < 2 || comuna.length > 100) {
+        return "La comuna debe tener entre 2 y 100 caracteres.";
+    }
+    if (!Number.isFinite(fecha.getTime()) || fecha <= new Date()) {
+        return "Selecciona una fecha y hora futuras para la jornada.";
+    }
+    const cuposTexto = String(form.cuposTotales).trim();
+    if (cuposTexto !== "") {
+        const cupos = Number(cuposTexto);
+        if (!/^\d+$/.test(cuposTexto) || !Number.isSafeInteger(cupos) || cupos < 1) {
+            return "Los cupos deben ser un número entero positivo, o dejarse vacíos.";
+        }
+    }
+    return null;
+}
+
 export default function EventosAdopcion({ esAdministrador }) {
     const [eventos, setEventos] = useState([]);
     const [form, setForm] = useState({ ...FORM_INICIAL });
@@ -131,17 +164,22 @@ export default function EventosAdopcion({ esAdministrador }) {
 
     async function guardar(e) {
         e.preventDefault();
-        setGuardando(true);
         setError("");
         setMensaje("");
+        const errorValidacion = validarJornadaAdopcion(form);
+        if (errorValidacion) {
+            setError(errorValidacion);
+            return;
+        }
+        setGuardando(true);
 
         try {
             const datos = {
-                nombre: form.nombre,
-                descripcion: form.descripcion,
+                nombre: form.nombre.trim(),
+                descripcion: form.descripcion.trim(),
                 fecha: new Date(form.fecha).toISOString(),
-                lugar: form.lugar,
-                comuna: form.comuna,
+                lugar: form.lugar.trim(),
+                comuna: form.comuna.trim(),
                 cuposTotales:
                     form.cuposTotales === ""
                         ? null
@@ -260,6 +298,7 @@ export default function EventosAdopcion({ esAdministrador }) {
                         <textarea
                             required
                             name="descripcion"
+                            maxLength={2000}
                             rows={3}
                             value={form.descripcion}
                             onChange={cambiar}
@@ -273,6 +312,7 @@ export default function EventosAdopcion({ esAdministrador }) {
                             required
                             minLength={3}
                             name="lugar"
+                            maxLength={255}
                             value={form.lugar}
                             onChange={cambiar}
                             className={input}
@@ -285,6 +325,7 @@ export default function EventosAdopcion({ esAdministrador }) {
                             required
                             minLength={2}
                             name="comuna"
+                            maxLength={100}
                             value={form.comuna}
                             onChange={cambiar}
                             className={input}
