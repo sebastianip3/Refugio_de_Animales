@@ -49,6 +49,15 @@ export async function listarJornadas(req, res) {
   }
 }
 
+export async function listarJornadasPublicas(req, res) {
+  try {
+    const jornadas = await esterilizacionService.listarJornadasPublicas();
+    res.json(jornadas);
+  } catch (error) {
+    manejarError(res, error);
+  }
+}
+
 export async function listarJornadasDisponibles(req, res) {
   try {
     const jornadas = await esterilizacionService.listarJornadasDisponibles();

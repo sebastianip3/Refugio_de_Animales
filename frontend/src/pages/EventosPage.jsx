@@ -19,13 +19,7 @@ function EventosPage({ cuenta }) {
 
     let activo = true;
 
-    // Si todavía no se integró la consulta pública ampliada,
-    // usamos la lista de jornadas con inscripciones abiertas.
-    const listarPublicas =
-      esterilizacionApi.listarJornadasPublicas ??
-      esterilizacionApi.listarJornadasDisponibles;
-
-    listarPublicas()
+    esterilizacionApi.listarJornadasPublicas()
       .then((datos) => {
         if (activo) {
           setJornadas(Array.isArray(datos) ? datos : []);

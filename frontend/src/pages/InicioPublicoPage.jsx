@@ -1,9 +1,7 @@
-// Página informativa para personas que todavía no han iniciado sesión.
-// Reemplazar estos textos con información oficial proporcionada por el refugio.
+// Inicio público: los visitantes consultan información y eventos sin crear una cuenta.
 const INFORMACION_REFUGIO = {
   historia: "Próximamente compartiremos aquí la historia del refugio: cómo nació, quiénes lo impulsaron y los hitos de su trabajo con los animales.",
-  direccion: "", // Ejemplo: "Calle y número" (solo cuando esté confirmada)
-  comuna: "", // Ejemplo: "Nombre de la comuna"
+  lugar: "Universidad del Bío-Bío",
   horario: "", // Solo si el refugio confirma un horario de atención
 };
 
@@ -25,10 +23,7 @@ const actividades = [
   },
 ];
 
-export default function InicioPublicoPage({ onIniciarSesion, onIrARegistro }) {
-  const tieneUbicacion = Boolean(
-    INFORMACION_REFUGIO.direccion.trim() || INFORMACION_REFUGIO.comuna.trim()
-  );
+export default function InicioPublicoPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-7 sm:px-7 lg:px-10">
@@ -36,6 +31,11 @@ export default function InicioPublicoPage({ onIniciarSesion, onIrARegistro }) {
         <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 px-7 py-10 text-white shadow-lg sm:px-10 sm:py-14">
           <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full bg-blue-400/10 blur-2xl" />
           <div className="relative max-w-3xl">
+            <img
+              src="/refugioAnimales.jpg"
+              alt="Logo del Refugio de Animales"
+              className="mb-5 h-24 w-24 rounded-2xl border-4 border-white/20 bg-white object-cover shadow-lg sm:h-28 sm:w-28"
+            />
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
               Bienvenidos a nuestro refugio
             </p>
@@ -53,13 +53,6 @@ export default function InicioPublicoPage({ onIniciarSesion, onIrARegistro }) {
               >
                 📅 Ver eventos
               </a>
-              <button
-                type="button"
-                onClick={onIniciarSesion}
-                className="rounded-xl border border-slate-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
-              >
-                Iniciar sesión (personal)
-              </button>
             </div>
           </div>
         </header>
@@ -105,18 +98,9 @@ export default function InicioPublicoPage({ onIniciarSesion, onIrARegistro }) {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold text-slate-900">📍 ¿Dónde estamos?</h2>
-          {tieneUbicacion ? (
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              {[INFORMACION_REFUGIO.direccion, INFORMACION_REFUGIO.comuna]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              La ubicación y los datos de contacto están pendientes de
-              confirmación por parte del refugio.
-            </p>
-          )}
+          <p className="mt-3 text-sm leading-7 text-slate-600">
+            <strong>Lugar:</strong> {INFORMACION_REFUGIO.lugar}
+          </p>
           {INFORMACION_REFUGIO.horario && (
             <p className="mt-2 text-sm text-slate-600">
               <strong>Horario de atención:</strong> {INFORMACION_REFUGIO.horario}
@@ -132,13 +116,6 @@ export default function InicioPublicoPage({ onIniciarSesion, onIrARegistro }) {
           <a href="/eventos" className="mt-4 inline-block rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">
             Explorar próximos eventos
           </a>
-          {onIrARegistro && (
-            <div className="mt-4">
-              <button type="button" onClick={onIrARegistro} className="text-sm text-slate-600 underline hover:text-blue-700">
-                Formulario de registro (en desarrollo)
-              </button>
-            </div>
-          )}
         </footer>
       </div>
     </main>

@@ -125,6 +125,7 @@ export const cuidadosApi = {
 export const esterilizacionApi = {
 // comunidad
   listarJornadasDisponibles: () => request("/esterilizacion/jornadas/disponibles"),
+  listarJornadasPublicas: () => request("/esterilizacion/jornadas/publicas"),
   crearInscripcion: (jornadaId, datos) =>
     request(`/esterilizacion/jornadas/${jornadaId}/inscripciones`, {method: "POST", body: JSON.stringify(datos),}),
 

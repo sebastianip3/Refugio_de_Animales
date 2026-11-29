@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import RegistroPage from "./pages/RegistroPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import InicioPage from "./pages/InicioPage.jsx";
 import InicioPublicoPage from "./pages/InicioPublicoPage.jsx";
@@ -105,30 +104,6 @@ function App() {
     );
   }
 
-  // Se conserva el formulario de registro existente, pero ya no se impone
-  // como pantalla inicial. En el ZIP actual es únicamente una demostración.
-  if (!cuenta && pagina === "registro") {
-    return (
-      <div>
-        <div className="bg-white px-6 py-3">
-          <button
-            type="button"
-            onClick={() => setPagina("inicio")}
-            className="font-medium text-blue-600 hover:underline"
-          >
-            ← Volver al inicio
-          </button>
-        </div>
-        <RegistroPage
-          onIrALogin={() => {
-            setPagina("inicio");
-            setEnLogin(true);
-          }}
-        />
-      </div>
-    );
-  }
-
   // Solo el personal con sesión puede ver el tablero con estadísticas.
   const Pagina = pagina === "inicio" && !cuenta
     ? InicioPublicoPage
@@ -147,7 +122,6 @@ function App() {
           cuenta={cuenta}
           onNavegar={navegar}
           onIniciarSesion={() => setEnLogin(true)}
-          onIrARegistro={() => setPagina("registro")}
           animalParaAdoptar={animalParaAdoptar}
           onAdoptar={irAAdoptar}
         />

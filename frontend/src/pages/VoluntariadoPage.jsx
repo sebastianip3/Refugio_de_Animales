@@ -60,6 +60,7 @@ function obtenerColorVoluntario(cuentaId) {
 function VoluntariadoPage({ cuenta, onIniciarSesion }) {
   const puedeAdministrar = cuenta?.tipo === "ADMINISTRADOR";
   const esVoluntarioAutenticado = cuenta?.tipo === "VOLUNTARIO";
+  const puedeAcceder = puedeAdministrar || esVoluntarioAutenticado;
 
   const [voluntarios, setVoluntarios] = useState([]);
   const [dias, setDias] = useState(DIAS_POR_DEFECTO);
@@ -137,10 +138,10 @@ function VoluntariadoPage({ cuenta, onIniciarSesion }) {
   );
 
   useEffect(() => {
-    if (cuenta) {
+    if (puedeAcceder) {
       cargarTodo();
     }
-  }, [cuenta, cargarTodo]);
+  }, [puedeAcceder, cargarTodo]);
 
   const cambiarVoluntarioActivo = (nuevoId) => {
     setVoluntarioActivoId(nuevoId);
@@ -295,6 +296,16 @@ function VoluntariadoPage({ cuenta, onIniciarSesion }) {
     );
   }
 
+  if (!puedeAcceder) {
+    return (
+      <main className={estilosUI.pagina}>
+        <p role="alert" className="mx-auto max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-800">
+          Esta sección está disponible solo para administradores y voluntarios.
+        </p>
+      </main>
+    );
+  }
+
   const actualizarCampo = (event) => {
     const { name, value, checked, type } = event.target;
     setDatos((actuales) => ({
@@ -356,11 +367,6 @@ function VoluntariadoPage({ cuenta, onIniciarSesion }) {
             Ingresa tu disponibilidad horaria en el calendario semanal. El sistema asigna automáticamente
             los turnos procurando coincidir con la disponibilidad de cada voluntario y evitando tiempos muertos.
           </p>
-          {import.meta.env.DEV && (
-            <p className="mx-auto mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800 ring-1 ring-amber-200">
-              Modo de prueba local: puedes seleccionar cualquier voluntario para simular su ingreso de horarios
-            </p>
-          )}
         </header>
 
         {error && (

@@ -24,6 +24,7 @@ router.get(
     "ADMINISTRADOR",
     "TRABAJADOR",
     "VOLUNTARIO",
+    "VETERINARIO",
     "ENCARGADO_ADOPCIONES"
   ),
   listarInsumos
@@ -46,7 +47,7 @@ router.post(
 router.post(
   "/:id/movimientos",
   autenticar,
-  permitirCuenta("ADMINISTRADOR"),
+  permitirCuenta("ADMINISTRADOR", "VETERINARIO"),
   registrarMovimientoInsumo
 );
 
@@ -54,7 +55,7 @@ router.post(
 router.get(
   "/:id/movimientos",
   autenticar,
-  permitirCuenta("ADMINISTRADOR"),
+  permitirCuenta("ADMINISTRADOR", "VETERINARIO"),
   listarMovimientosInsumo
 );
 

@@ -95,8 +95,8 @@ export async function consultarDisponibilidad({ animalId, fechaInicio, fechaFin 
 
 export async function asignarCuidado({ animalId, cuentaId, fechaInicio, fechaFin }) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1, ${animalId})`;
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(2, ${cuentaId})`;
+    await tx.$queryRaw`SELECT 1 AS lock_adquirido FROM pg_advisory_xact_lock(1::integer, ${animalId}::integer)`;
+    await tx.$queryRaw`SELECT 1 AS lock_adquirido FROM pg_advisory_xact_lock(2::integer, ${cuentaId}::integer)`;
 
     const animal = await tx.animal.findUnique({
       where: { id: animalId },

@@ -11,6 +11,7 @@ export const ESTADOS_SIN_CUPO = ['CANCELADA'];
 // Jornada que crea la administradora
 export const jornadaSchema = z.object({
   nombre: z.string().trim().min(3).max(150),
+  descripcion: z.string().trim().min(1, 'Debes escribir una descripción').max(2000),
   fecha: z.coerce.date(),
   lugar: z.string().trim().min(3).max(255),
   comuna: z.string().trim().min(2).max(100),
@@ -19,7 +20,9 @@ export const jornadaSchema = z.object({
   indicacionesPostOperatorias: z.string().trim().min(1),
 });
 
-export const updateJornadaSchema = jornadaSchema.partial();
+export const updateJornadaSchema = jornadaSchema.partial().extend({
+  publicado: z.boolean().optional(),
+});
 
 // Formulario que llena la comunidad. El estado, el folio y los datos del correo
 // no se reciben: los asigna el sistema al confirmar la inscripción
