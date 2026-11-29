@@ -118,7 +118,7 @@ export async function actualizarAnimal(id, data) {
     throw new AppError(409, 'No se puede cambiar la especie de un animal ya registrado');
   }
 
-  // el encargado de adopcion tiene permitido cambiar esatdo en_adopcion y adoptado
+  // el estado en_adopcion y adoptado los asigna el proceso de adopcion
   if(data.estado && data.estado !== actual.estado) {
     if (actual.estado === 'EN_ADOPCION' && !ESTADOS_EGRESO.includes(data.estado)) {
       throw new AppError(409, 'El animal tiene una solicitud de adopción en curso; primero apruébela o recházela');
