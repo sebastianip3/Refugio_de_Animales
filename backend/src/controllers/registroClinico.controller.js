@@ -29,7 +29,8 @@ export async function obtenerHistorialClinico(req, res) {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ message: 'ID inválido' });
 
-    const animal = await registroClinicoService.obtenerHistorialClinico(id);
+    // Con sesión (personal del refugio) también se ve el historial de los animales que ya salieron
+    const animal = await registroClinicoService.obtenerHistorialClinico(id, Boolean(req.cuenta));
     res.json(animal);
   } catch (error) {
     manejarError(res, error);

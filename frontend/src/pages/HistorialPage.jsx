@@ -21,6 +21,20 @@ const nombreAnimal = (animal) =>
 
 const iconoAnimal = (animal) => (animal.especie?.nombre === "Gato" ? "🐱" : "🐶");
 
+// Animales que ya no están en el refugio: su historial queda solo para consulta (igual que en el backend)
+const ESTADOS_FUERA_DEL_REFUGIO = ["ADOPTADO", "FALLECIDO", "EXTRAVIADO"];
+
+// Día de ingreso al refugio como "AAAA-MM-DD" (hora local), el formato del input type="date"
+const diaDeIngreso = (animal) => {
+  const ingreso = new Date(animal.fechaIngreso);
+  const mes = String(ingreso.getMonth() + 1).padStart(2, "0");
+  const dia = String(ingreso.getDate()).padStart(2, "0");
+  return `${ingreso.getFullYear()}-${mes}-${dia}`;
+};
+
+// "AAAA-MM-DD" → "DD-MM-AAAA"
+const textoDia = (dia) => dia.split("-").reverse().join("-");
+
 // Ícono y colores de cada tipo de registro
 const ESTILO_TIPO = {
   CONSULTA: { icono: "🩺", clase: "bg-sky-100 text-sky-800 ring-sky-200" },
@@ -162,6 +176,7 @@ function HistorialPage({ cuenta }) {
     register,
     handleSubmit,
     reset,
+    setError: setErrorCampo,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registroClinicoFormSchema),
@@ -243,6 +258,15 @@ function HistorialPage({ cuenta }) {
   };
 
   const onSubmit = async (datos) => {
+    // La fecha no puede ser anterior al ingreso al refugio. Al editar, solo se revisa si se cambió
+    const fechaOriginal = registroEditado?.fecha.slice(0, 10);
+    if (datos.fecha !== fechaOriginal && datos.fecha < fechaMinima) {
+      setErrorCampo("fecha", {
+        message: `La fecha no puede ser anterior al ingreso del animal al refugio (${textoDia(fechaMinima)})`,
+      });
+      return;
+    }
+
     try {
       setError("");
       if (editando === "nuevo") {
@@ -265,6 +289,12 @@ function HistorialPage({ cuenta }) {
   const registroEditado =
     typeof editando === "number" ? seleccionado?.registrosClinicos?.find((r) => r.id === editando) : null;
   const veterinarioAnterior = registroEditado?.veterinario;
+
+  // Un animal adoptado, fallecido o extraviado ya no está en el refugio: su historial solo se consulta
+  const fueraDelRefugio = ESTADOS_FUERA_DEL_REFUGIO.includes(seleccionado?.estado);
+  const puedeModificar = esVeterinario && !fueraDelRefugio;
+  // Primer día que se puede elegir: el día en que el animal ingresó al refugio
+  const fechaMinima = seleccionado?.fechaIngreso ? diaDeIngreso(seleccionado) : undefined;
   const opcionesVeterinario =
     veterinarioAnterior && !veterinarios.some((v) => v.id === veterinarioAnterior.id)
       ? [...veterinarios, { ...veterinarioAnterior, yaNoTrabaja: true }]
@@ -449,13 +479,20 @@ function HistorialPage({ cuenta }) {
                 {seleccionado.registrosClinicos.length}{" "}
                 {seleccionado.registrosClinicos.length === 1 ? "registro" : "registros"}
               </p>
-              {esVeterinario && (
+              {puedeModificar && (
                 <button type="button" onClick={handleAgregar} className={claseBotonPrincipal}>
                   <span aria-hidden="true">＋</span>
                   Agregar registro
                 </button>
               )}
             </div>
+
+            {esVeterinario && fueraDelRefugio && (
+              <p className="mt-3 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
+                Este animal ya no está en el refugio ({formatearEnum(seleccionado.estado)}): su historial clínico
+                queda solo para consulta.
+              </p>
+            )}
 
             {seleccionado.registrosClinicos.length === 0 ? (
               <div className="mt-4 rounded-2xl border-2 border-dashed border-slate-200 py-12 text-center">
@@ -482,7 +519,7 @@ function HistorialPage({ cuenta }) {
                             </time>
                             <InsigniaTipo tipo={registro.tipo} />
                           </div>
-                          {esVeterinario && (
+                          {puedeModificar && (
                             <button
                               type="button"
                               onClick={() => handleEditar(registro)}
@@ -522,7 +559,7 @@ function HistorialPage({ cuenta }) {
         )}
       </div>
 
-      {esVeterinario && seleccionado && editando !== null && (
+      {puedeModificar && seleccionado && editando !== null && (
         <div
           className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           onClick={() => !isSubmitting && cerrarFormulario()}
@@ -562,7 +599,14 @@ function HistorialPage({ cuenta }) {
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Campo id="fecha" label="Fecha" error={errors.fecha}>
-                <input id="fecha" type="date" max={hoyComoTexto()} className={claseCampo} {...register("fecha")} />
+                <input
+                  id="fecha"
+                  type="date"
+                  min={fechaMinima}
+                  max={hoyComoTexto()}
+                  className={claseCampo}
+                  {...register("fecha")}
+                />
               </Campo>
 
               <Campo id="tipo" label="Tipo de registro" error={errors.tipo}>
