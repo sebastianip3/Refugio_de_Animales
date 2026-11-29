@@ -2,7 +2,7 @@ import { useEffect, useState} from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { esterilizacionApi, especiesApi } from "../services/api.js";
-import { inscripcionFormSchema } from "../schemas/esterilizacion.schema.js";
+import { inscripcionFormSchema, RANGOS_PESO, PESO_CONFIRMAR } from "../schemas/esterilizacion.schema.js";
 import { COMUNAS } from "../schemas/adopcion.schema.js";
 
 const estiloInput = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none";
@@ -29,11 +29,30 @@ function FormularioInscripcion({jornada, especies, onVolver, onInscrito}) {
     const{
         register,
         handleSubmit,
+        watch,
         formState: {errors, isSubmitting},
-    } = useForm({ resolver: zodResolver(inscripcionFormSchema), mode: "onTouched"});
+    } = useForm({ 
+        // el schema se arma con la especie elegida para validar su peso
+        resolver: (valores, contexto, opciones) => {
+            const especie = especies.find((e) => String(e.id) === String(valores.especieId));
+            return zodResolver(inscripcionFormSchema(especie?.nombre))(valores, contexto, opciones);
+        },
+        mode: "onTouched",
+    });
+
+    // rango esperado según la especie y el tamaño elegidos, para mostrarlo como ayuda
+    const especieElegida = especies.find((e) => String(e.id) === String(watch("especieId")));
+    const tamanoElegido = watch("tamano");
+    const rango = RANGOS_PESO[especieElegida?.nombre]?.[tamanoElegido];
 
     const onSubmit =  async (datos) => {
         setErrorServidor("");
+        // un peso sobre lo habitual se permite, pero el usuario debe confirmarlo
+        const especie = especies.find((e) => String(e.id) === String(datos.especieId));
+        const limite = PESO_CONFIRMAR[especie?.nombre];
+        if (limite && datos.pesoEstimado > limite && !window.confirm(
+            `¿Estás seguro? Ingresaste ${datos.pesoEstimado} kg, más de lo habitual para un ${especie.nombre.toLowerCase()} (${limite} kg). ¿Deseas continuar con la inscripción?`
+        )) return;
         try{
             const respuesta = await esterilizacionApi.crearInscripcion(jornada.id, datos);
             onInscrito(respuesta);
@@ -98,8 +117,17 @@ function FormularioInscripcion({jornada, especies, onVolver, onInscrito}) {
                 </Campo>
 
                 <Campo id="pesoEstimado" etiqueta="Peso Estimado (kg)" error={errors.pesoEstimado}>
-                    <input id="pesoEstimado" type="number" step="0.5" min="0.5" max="150"  
+                    <input id="pesoEstimado" type="number" step="any" min="0"
                      onKeyDown={(e) => ["-", "+", "e", "E"].includes(e.key) && e.preventDefault()} {...register("pesoEstimado")} className={estiloInput} />
+                    {rango && (
+                        <p className="mt-1 text-xs text-slate-500">
+                            {tamanoElegido === "PEQUENO"
+                                ? `Entre ${rango[0]} y ${rango[1]} kg`
+                                : tamanoElegido === "MEDIANO"
+                                    ? `Más de ${rango[0]} y hasta ${rango[1]} kg`
+                                    : `Más de ${rango[0]} kg`}
+                        </p>
+                    )}
                 </Campo>
             </fieldset>
 
