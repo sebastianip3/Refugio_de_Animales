@@ -105,6 +105,10 @@ async function avisarCambios(jornada, cambios) {
 export async function actualizarJornada(id, data) {
   const anterior = await obtenerJornada(id);
 
+  if (anterior.fecha <= new Date()) {
+    throw new AppError(409, 'No se puede editar una jornada que ya se realizó');
+  }
+
   if (data.fecha && data.fecha <= new Date()) {
     throw new AppError(400, 'La fecha de la jornada debe ser futura');
   }
