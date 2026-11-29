@@ -10,17 +10,19 @@ const ROLES_EDITAN_HISTORIAL = ["VETERINARIO", "ADMINISTRADOR"];
 export const puedeEditarHistorial = (cuenta) =>
   Boolean(cuenta && ROLES_EDITAN_HISTORIAL.includes(cuenta.tipo));
 
-// Roles que pueden registrar, editar y eliminar animales 
-const ROLES_REGISTRAN_ANIMALES = ["ADMINISTRADOR", "TRABAJADOR", "VOLUNTARIO"];
-const ROLES_EDITAN_ANIMALES = [...ROLES_REGISTRAN_ANIMALES, "ENCARGADO_ADOPCIONES"];
+// Roles que pueden registrar, editar y marcar como encontrado a un animal
+const ROLES_GESTIONAN_ANIMALES = ["ADMINISTRADOR", "TRABAJADOR", "VOLUNTARIO"];
 
-export const puedeRegistrarAnimales = (cuenta) =>
-  Boolean(cuenta && ROLES_REGISTRAN_ANIMALES.includes(cuenta.tipo));
-
-export const puedeEditarAnimales = (cuenta) =>
-  Boolean(cuenta && ROLES_EDITAN_ANIMALES.includes(cuenta.tipo));
+export const puedeGestionarAnimales = (cuenta) =>
+  Boolean(cuenta && ROLES_GESTIONAN_ANIMALES.includes(cuenta.tipo));
 
 export const puedeEliminarAnimales = (cuenta) => cuenta?.tipo === "ADMINISTRADOR";
+
+// Roles que gestionan las jornadas de esterilización y sus inscripciones
+const ROLES_GESTIONAN_JORNADAS = ["ADMINISTRADOR", "TRABAJADOR", "VOLUNTARIO"];
+
+export const puedeGestionarJornadas = (cuenta) =>
+  Boolean(cuenta && ROLES_GESTIONAN_JORNADAS.includes(cuenta.tipo));
 
 // Color de la etiqueta del estado de cada animal (enum EstadoAnimal del backend).
 // Se usa en el historial clínico y en las solicitudes de adopción

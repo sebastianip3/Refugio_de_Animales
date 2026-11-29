@@ -5,6 +5,31 @@ import { AppError } from '../utils/app-error.js';
 import { enviarComprobanteInscripcion, enviarCambiosJornada, enviarCancelacionInscripcion } from './correo.service.js';
 import { formatearFecha } from '../utils/comprobantePdf.js';
 
+const MAX_INSCRIPCIONES_POR_RUT = 2;
+const CORREO_REFUGIO = 'refugio.animales67@gmail.com';
+
+// rango de peso en kg [desde, hasta] por especie y tamaño
+const RANGOS_PESO = {
+  Gato: { PEQUENO: [0.9, 3.5], MEDIANO: [3.5, 6], GRANDE: [6, 25] },
+  Perro: { PEQUENO: [0.9, 10], MEDIANO: [10, 25], GRANDE: [25, 150] },
+};
+
+// el peso debe estar dentro de lo permitido para la especie y calzar con el tamaño elegido
+function validarPeso(nombreEspecie, tamano, peso) {
+  const rangos = RANGOS_PESO[nombreEspecie];
+  if (!rangos) return;
+
+  if (peso < rangos.PEQUENO[0] || peso > rangos.GRANDE[1]) {
+    throw new AppError(400, `El peso del animal no es recomendable para su esterilización. Si crees que es un error, comunícate con el refugio: ${CORREO_REFUGIO}`);
+  }
+
+  const [desde, hasta] = rangos[tamano];
+  const sobreElMinimo = tamano === 'PEQUENO' ? peso >= desde : peso > desde;
+  if (!sobreElMinimo || peso > hasta) {
+    throw new AppError(400, 'El peso no corresponde al tamaño elegido');
+  }
+}
+
 // Cuenta cuantas personas ocupan cupo en una jornada, las inscripciones canceladas no ocupan cupo
 async function contarCuposOcupados(db, jornadaId) {
   const ocupados = await db.inscripcionEsterilizacion.count({
@@ -23,14 +48,23 @@ async function agregarCuposDisponibles(jornada) {
   return jornada;
 }
 
+// cierra el formulario de las jornadas cuya fecha ya pasó
+async function cerrarJornadasVencidas() {
+  await prisma.jornadaEsterilizacion.updateMany({
+    where: { activa: true, fecha: { lte: new Date() } },
+    data: { activa: false },
+  });
+}
+
 // genera el folio del comprobante
 function generarCodigoComprobante() {
   const codigo = randomUUID().slice(0, 8).toUpperCase();
   return `EST-${codigo}`;
 }
 
-// lista las jornadas (la administra la administradora)
+// lista las jornadas
 export async function listarJornadas(filtros = {}) {
+  await cerrarJornadasVencidas();
   const jornadas = await prisma.jornadaEsterilizacion.findMany({
     where: filtros,
     orderBy: { fecha: 'asc' },
@@ -49,6 +83,7 @@ export async function listarJornadasDisponibles() {
 }
 
 export async function obtenerJornada(id) {
+  await cerrarJornadasVencidas();
   const jornada = await prisma.jornadaEsterilizacion.findUnique({ where: { id: id } });
 
   if (!jornada) {
@@ -103,6 +138,10 @@ async function avisarCambios(jornada, cambios) {
 export async function actualizarJornada(id, data) {
   const anterior = await obtenerJornada(id);
 
+  if (anterior.fecha <= new Date()) {
+    throw new AppError(409, 'No se puede editar una jornada que ya se realizó');
+  }
+
   if (data.fecha && data.fecha <= new Date()) {
     throw new AppError(400, 'La fecha de la jornada debe ser futura');
   }
@@ -123,7 +162,7 @@ export async function actualizarJornada(id, data) {
   return jornada;
 }
 
-// la administradora abre el formulario para que la comunidad se inscriba
+// el personal abre el formulario para que la comunidad se inscriba
 export async function abrirFormulario(id) {
   const jornada = await obtenerJornada(id);
 
@@ -135,7 +174,7 @@ export async function abrirFormulario(id) {
   return obtenerJornada(id);
 }
 
-// La administradora cierra el formulario
+// el personal cierra el formulario
 export async function cerrarFormulario(id) {
   await obtenerJornada(id);
 
@@ -233,9 +272,22 @@ export async function crearInscripcion(jornadaId, data) {
         throw new AppError(404, 'Especie no encontrada');
       }
 
+      validarPeso(especie.nombre, data.tamano, data.pesoEstimado);
+
       const ocupados = await contarCuposOcupados(tx, jornadaId);
       if (ocupados >= jornada.cuposTotales) {
         throw new AppError(409, 'La jornada no tiene cupos disponibles');
+      }
+       // puede inscribir un maximo de 2 veces con el mismo rut
+      const inscripcionesDelRut = await tx.inscripcionEsterilizacion.count({
+        where: {
+          jornadaId: jornadaId,
+          tutorRut: data.tutorRut,
+          estado: { not: 'CANCELADA' },
+        },
+      });
+      if (inscripcionesDelRut >= MAX_INSCRIPCIONES_POR_RUT) {
+        throw new AppError(409, `Un mismo RUT puede inscribir máximo ${MAX_INSCRIPCIONES_POR_RUT} animales por jornada`);
       }
 
       data.jornadaId = jornadaId;
@@ -253,7 +305,7 @@ export async function crearInscripcion(jornadaId, data) {
   return enviarComprobante(inscripcion);
 }
 
-// la administradora marca asistencia 
+// el personal marca asistencia 
 export async function actualizarInscripcion(id, data) {
   const actual = await obtenerInscripcion(id);
 
@@ -262,6 +314,12 @@ export async function actualizarInscripcion(id, data) {
 
   if (estaCerrada && cambiaEstado) {
     throw new AppError(409, `La inscripción ya está ${actual.estado} y no puede cambiar de estado`);
+  }
+
+  // la asistencia solo se puede registrar cuando la jornada ya comenzó
+  const registraAsistencia = data.estado === 'ASISTIO' || data.estado === 'NO_ASISTIO';
+  if (registraAsistencia && actual.jornada.fecha > new Date()) {
+    throw new AppError(409, 'La asistencia se registra desde el día y hora de la jornada');
   }
 
   const inscripcion = await prisma.inscripcionEsterilizacion.update({
@@ -280,7 +338,7 @@ export async function actualizarInscripcion(id, data) {
   return inscripcion;
 }
 
-// la administradora reenvia el correo si falló o el tutor no lo recibió
+// lel personal reenvia el correo si falló o el tutor no lo recibió
 export async function reenviarComprobante(id) {
   const inscripcion = await obtenerInscripcion(id);
 

@@ -14,7 +14,7 @@ export const PESO_MAXIMO = { Perro: 200, Gato: 25 };
 export const MAX_CAMBIOS = 2;
 export const MAX_CAMBIOS_FECHA = 1;
 
-const SOLO_LETRAS = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+([ '-][A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
+export const SOLO_LETRAS = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+([ '-][A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
 
 export function fechaMinimaNacimiento(nombreEspecie) {
   const edadMaxima = EDAD_MAXIMA[nombreEspecie];

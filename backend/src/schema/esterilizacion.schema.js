@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { rutSchema } from './adopcion.schema.js';
+import { SOLO_LETRAS } from './animal.schema.js'
 
 export const TAMANOS = ['PEQUENO', 'MEDIANO', 'GRANDE'];
 export const ESTADOS_INSCRIPCION = ['CONFIRMADA', 'ASISTIO', 'NO_ASISTIO', 'CANCELADA'];
@@ -14,7 +15,7 @@ export const jornadaSchema = z.object({
   lugar: z.string().trim().min(3).max(255),
   comuna: z.string().trim().min(2).max(100),
   sector: z.string().trim().min(2).max(100),
-  cuposTotales: z.number().int().min(1),
+  cuposTotales: z.number().int('Debe ser número entero').min(1, 'Debe haber minimo 1 cupo').max(200, 'Una jornada puede tener máximo 200 cupos'),
   indicacionesPostOperatorias: z.string().trim().min(1),
 });
 
@@ -27,15 +28,15 @@ export const inscripcionSchema = z.object({
   sexo: z.enum(['MACHO', 'HEMBRA']),
   tamano: z.enum(TAMANOS),
   pesoEstimado: z.number().positive().max(150), // en kg
-  tutorNombre: z.string().trim().min(2).max(100),
-  tutorApellido: z.string().trim().min(2).max(100),
+  tutorNombre: z.string().trim().min(2).max(100).regex(SOLO_LETRAS, 'El nombre solo puede tener letras'),
+  tutorApellido: z.string().trim().min(2).max(100).regex(SOLO_LETRAS, 'El apellido solo puede tener letras'),
   tutorRut: rutSchema,
   tutorEmail: z.string().trim().email().max(150),
   tutorComuna: z.string().trim().min(2).max(100),
   tutorSector: z.string().trim().min(2).max(100),
 });
 
-// La administradora registra la asistencia o cancela. No se puede volver a
+// el personal registra la asistencia o cancela. No se puede volver a
 // CONFIRMADA porque reactivar una cancelada exigiría revisar el cupo de nuevo
 export const updateInscripcionSchema = z
   .object({
