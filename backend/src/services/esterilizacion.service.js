@@ -5,6 +5,8 @@ import { AppError } from '../utils/app-error.js';
 import { enviarComprobanteInscripcion, enviarCambiosJornada, enviarCancelacionInscripcion } from './correo.service.js';
 import { formatearFecha } from '../utils/comprobantePdf.js';
 
+const MAX_INSCRIPCIONES_POR_RUT = 2;
+
 // Cuenta cuantas personas ocupan cupo en una jornada, las inscripciones canceladas no ocupan cupo
 async function contarCuposOcupados(db, jornadaId) {
   const ocupados = await db.inscripcionEsterilizacion.count({
@@ -29,7 +31,7 @@ function generarCodigoComprobante() {
   return `EST-${codigo}`;
 }
 
-// lista las jornadas (la administra la administradora)
+// lista las jornadas
 export async function listarJornadas(filtros = {}) {
   const jornadas = await prisma.jornadaEsterilizacion.findMany({
     where: filtros,
@@ -123,7 +125,7 @@ export async function actualizarJornada(id, data) {
   return jornada;
 }
 
-// la administradora abre el formulario para que la comunidad se inscriba
+// el personal abre el formulario para que la comunidad se inscriba
 export async function abrirFormulario(id) {
   const jornada = await obtenerJornada(id);
 
@@ -135,7 +137,7 @@ export async function abrirFormulario(id) {
   return obtenerJornada(id);
 }
 
-// La administradora cierra el formulario
+// el personal cierra el formulario
 export async function cerrarFormulario(id) {
   await obtenerJornada(id);
 
@@ -237,6 +239,17 @@ export async function crearInscripcion(jornadaId, data) {
       if (ocupados >= jornada.cuposTotales) {
         throw new AppError(409, 'La jornada no tiene cupos disponibles');
       }
+       // puede inscribir un maximo de 2 veces con el mismo rut
+      const inscripcionesDelRut = await tx.inscripcionEsterilizacion.count({
+        where: {
+          jornadaId: jornadaId,
+          tutorRut: data.tutorRut,
+          estado: { not: 'CANCELADA' },
+        },
+      });
+      if (inscripcionesDelRut >= MAX_INSCRIPCIONES_POR_RUT) {
+        throw new AppError(409, `Un mismo RUT puede inscribir máximo ${MAX_INSCRIPCIONES_POR_RUT} animales por jornada`);
+      }
 
       data.jornadaId = jornadaId;
       data.codigoComprobante = generarCodigoComprobante();
@@ -253,7 +266,7 @@ export async function crearInscripcion(jornadaId, data) {
   return enviarComprobante(inscripcion);
 }
 
-// la administradora marca asistencia 
+// el personal marca asistencia 
 export async function actualizarInscripcion(id, data) {
   const actual = await obtenerInscripcion(id);
 
@@ -280,7 +293,7 @@ export async function actualizarInscripcion(id, data) {
   return inscripcion;
 }
 
-// la administradora reenvia el correo si falló o el tutor no lo recibió
+// lel personal reenvia el correo si falló o el tutor no lo recibió
 export async function reenviarComprobante(id) {
   const inscripcion = await obtenerInscripcion(id);
 

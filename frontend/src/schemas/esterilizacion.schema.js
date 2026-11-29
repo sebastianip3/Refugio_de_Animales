@@ -22,7 +22,8 @@ const rutSchema = z
   .transform((valor) => valor.replace(/\./g, "").replace(/-/g, "").toUpperCase())
   .refine((valor) => /^\d{7,8}[\dK]$/.test(valor), "Formato de RUT inválido")
   .transform((valor) => `${valor.slice(0, -1)}-${valor.slice(-1)}`)
-  .refine(rutValido, "RUT inválido");
+  .refine(rutValido, "RUT inválido")
+  .refine((valor) => !/^(\d)\1+-/.test(valor), "RUT inválido");
 
   export const inscripcionFormSchema = z.object({
     especieId: z.coerce.number().int().positive("Debe seleccionar especie"),
