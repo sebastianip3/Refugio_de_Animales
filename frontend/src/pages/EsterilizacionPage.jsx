@@ -511,34 +511,11 @@ function PanelJornadas() {
                 Cupos: {ocupados} / {jornada.cuposTotales} ocupados
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-3 py-1 text-xs font-medium ${jornada.publicado ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-800"
-                  }`}>
-                  {jornada.publicado ? "Publicado en Eventos" : "No publicado"}
-                </span>
-                {!jornada.publicado && !jornada.descripcion?.trim() && (
-                  <span className="text-sm text-amber-700">Edita y agrega una descripción para publicarlo.</span>
-                )}
-              </div>
-
               <div className="mt-4 flex flex-wrap gap-2">
-                {!pasada && (
-                  <button
-                    type="button"
-                    onClick={() => ejecutar(
-                      () => esterilizacionApi.actualizarJornada(jornada.id, { publicado: !jornada.publicado }),
-                      jornada.publicado ? "Jornada retirada de Eventos públicos" : "Jornada publicada en Eventos",
-                    )}
-                    disabled={!jornada.publicado && !jornada.descripcion?.trim()}
-                    className={`${estiloBotonChico} disabled:cursor-not-allowed disabled:opacity-50`}
-                  >
-                    {jornada.publicado ? "Quitar publicación" : "Publicar evento"}
-                  </button>
-                )}
                 {jornada.activa ? (
                   <button
                     type="button"
-                    onClick={() => ejecutar(() => esterilizacionApi.cerrarFormulario(jornada.id), "Formulario cerrado")}
+                    onClick={() => ejecutar(() => esterilizacionApi.cerrarFormulario(jornada.id), "Formulario cerrado; jornada oculta del público")}
                     className={estiloBotonChico}
                   >
                     Cerrar formulario
@@ -547,7 +524,7 @@ function PanelJornadas() {
                   !pasada && (
                     <button
                       type="button"
-                      onClick={() => ejecutar(() => esterilizacionApi.abrirFormulario(jornada.id), "Formulario abierto")}
+                      onClick={() => ejecutar(() => esterilizacionApi.abrirFormulario(jornada.id), "Formulario abierto; jornada visible públicamente")}
                       className={estiloBotonChico}
                     >
                       Abrir formulario

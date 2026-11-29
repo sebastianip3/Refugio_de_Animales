@@ -48,11 +48,11 @@ async function agregarCuposDisponibles(jornada) {
   return jornada;
 }
 
-// cierra el formulario de las jornadas cuya fecha ya pasó
+// Al pasar la fecha de una jornada, su formulario se cierra y deja de estar visible públicamente.
 async function cerrarJornadasVencidas() {
   await prisma.jornadaEsterilizacion.updateMany({
     where: { activa: true, fecha: { lte: new Date() } },
-    data: { activa: false },
+    data: { activa: false, publicado: false },
   });
 }
 
@@ -76,16 +76,14 @@ export async function listarJornadas(filtros = {}) {
   return jornadas;
 }
 
-// API de inscripción existente: jornadas con formulario abierto.
+// El formulario abierto controla tanto la publicación como las inscripciones.
 export async function listarJornadasDisponibles() {
-  const ahora = new Date();
-  return listarJornadas({ publicado: true, activa: true, fecha: { gt: ahora } });
+  return listarJornadas({ activa: true, fecha: { gt: new Date() } });
 }
 
-// Lista pública de Eventos: una jornada publicada continúa visible
-// aunque se cierre la inscripción. Publicación y formulario son independientes.
+// Eventos muestra exactamente las jornadas cuyo formulario sigue abierto.
 export async function listarJornadasPublicas() {
-  return listarJornadas({ publicado: true, fecha: { gt: new Date() } });
+  return listarJornadasDisponibles();
 }
 
 export async function obtenerJornada(id) {
@@ -143,23 +141,16 @@ async function avisarCambios(jornada, cambios) {
 
 // no se puede dejar menos cupos que personas inscritas
 export async function actualizarJornada(id, data) {
+  // No permitir modificar la publicación por separado del formulario.
+  if (Object.prototype.hasOwnProperty.call(data, 'publicado')) {
+    throw new AppError(400, 'Para mostrar u ocultar la jornada, abre o cierra el formulario');
+  }
   const anterior = await obtenerJornada(id);
 
   // Mantener la restricción añadida en main: no editar jornadas ya realizadas.
   if (anterior.fecha <= new Date()) {
     throw new AppError(409, 'No se puede editar una jornada que ya se realizó');
   }
-
-  // Publicar solamente jornadas futuras con una descripción.
-  if (data.publicado === true) {
-    if (!(data.descripcion ?? anterior.descripcion)?.trim()) {
-      throw new AppError(400, 'Completa la descripción antes de publicar la jornada');
-    }
-    if ((data.fecha ?? anterior.fecha) <= new Date()) {
-      throw new AppError(400, 'Solo se pueden publicar jornadas futuras');
-    }
-  }
-  
 
   if (data.fecha && data.fecha <= new Date()) {
     throw new AppError(400, 'La fecha de la jornada debe ser futura');
@@ -189,7 +180,7 @@ export async function abrirFormulario(id) {
     throw new AppError(409, 'No se puede abrir el formulario de una jornada que ya pasó');
   }
 
-  await prisma.jornadaEsterilizacion.update({ where: { id: id }, data: { activa: true } });
+  await prisma.jornadaEsterilizacion.update({ where: { id: id }, data: { activa: true, publicado: true } });
   return obtenerJornada(id);
 }
 
@@ -197,7 +188,7 @@ export async function abrirFormulario(id) {
 export async function cerrarFormulario(id) {
   await obtenerJornada(id);
 
-  await prisma.jornadaEsterilizacion.update({ where: { id: id }, data: { activa: false } });
+  await prisma.jornadaEsterilizacion.update({ where: { id: id }, data: { activa: false, publicado: false } });
   return obtenerJornada(id);
 }
 
@@ -278,9 +269,6 @@ export async function crearInscripcion(jornadaId, data) {
 
       if (!jornada) {
         throw new AppError(404, 'Jornada no encontrada');
-      }
-      if (!jornada.publicado) {
-        throw new AppError(409, 'Esta jornada no está publicada');
       }
       if (!jornada.activa) {
         throw new AppError(409, 'El formulario de esta jornada no está abierto');
