@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { esterilizacionApi } from "../services/api.js";
 import { jornadaFormSchema } from "../schemas/esterilizacion.schema.js";
 import { COMUNAS } from "../schemas/adopcion.schema.js";
-import { object } from "zod";
+import { puedeGestionarJornadas } from "../utils.js";
 
 const estiloInput =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none";
@@ -534,12 +534,12 @@ function PanelJornadas() {
 
 // la administradora gestiona las jornadas
 function EsterilizacionPage({ cuenta }) {
-  if (cuenta?.tipo !== "ADMINISTRADOR") {
+  if (!puedeGestionarJornadas(cuenta)) {
     return (
       <div className="p-6">
         <h1 className="text-3xl font-bold text-slate-800">Jornadas de esterilización</h1>
         <p className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-800">
-          Solo la administradora puede gestionar las jornadas. Inicia sesión con una cuenta de administrador.
+          Solo el personal autorizado puede gestionar las jornadas.
         </p>
       </div>
     );

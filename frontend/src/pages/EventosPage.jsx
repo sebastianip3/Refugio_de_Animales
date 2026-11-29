@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { esterilizacionApi } from "../services/api.js";
 import EsterilizacionPage from "./EsterilizacionPage.jsx";
 import EventosAdopcion from "../components/EventosAdopcion.jsx";
+import { puedeGestionarJornadas } from "../utils.js";
 
 function EventosPage({ cuenta }) {
   const esAdministrador = cuenta?.tipo === "ADMINISTRADOR";
+  const gestionaJornadas = puedeGestionarJornadas(cuenta);
 
   const [jornadas, setJornadas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -13,7 +15,7 @@ function EventosPage({ cuenta }) {
 
   // Para usuarios que no son administradores
   useEffect(() => {
-    if (esAdministrador) return;
+    if (gestionaJornadas) return;
 
     let activo = true;
 
@@ -39,7 +41,7 @@ function EventosPage({ cuenta }) {
     return () => {
       activo = false;
     };
-  }, [esAdministrador]);
+  }, [gestionaJornadas]);
 
   const formatearFecha = (fecha) =>
     new Date(fecha).toLocaleString("es-CL", {
@@ -65,7 +67,7 @@ function EventosPage({ cuenta }) {
 
         {/* JORNADAS DE ESTERILIZACIÓN */}
         <section className="mb-10">
-          {esAdministrador ? (
+          {gestionaJornadas ? (
             // Reutilizamos el módulo original completo
             <EsterilizacionPage cuenta={cuenta} />
           ) : (
