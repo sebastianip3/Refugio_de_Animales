@@ -266,7 +266,6 @@ model Adopcion {
   tipoVivienda          TipoVivienda
   tieneOtrasMascotas    Boolean
   cantidadOtrasMascotas Int?
-  // De 3 a 300 caracteres (el mínimo lo asegura un CHECK en la migración)
   motivo         String         @db.VarChar(300)
   estado         EstadoAdopcion @default(PENDIENTE)
   observaciones  String?
@@ -277,8 +276,6 @@ model Adopcion {
 
   visitas VisitaAdopcion[]
 
-  // Encargado que hizo el último cambio de estado (pasar a revisión, aprobar o rechazar) y cuándo.
-  // Si la cuenta se elimina, la adopción se conserva sin encargado
   evaluadaPorId   Int?
   evaluadaPor     Cuenta?   @relation("AdopcionesEvaluadas", fields: [evaluadaPorId], references: [id], onDelete: SetNull)
   fechaEvaluacion DateTime?
@@ -295,10 +292,8 @@ model Adopcion {
 model VisitaAdopcion {
   id            Int                 @id @default(autoincrement())
   fecha         DateTime
-  // "HH:MM", uno de los horarios fijos (10:00, 12:00 o 15:00). Las visitas anteriores a este campo no tienen hora
   hora          String?             @db.VarChar(5)
   estado        EstadoVisita        @default(AGENDADA)
-  // Resultado de la visita: se llenan al registrarla
   estadoAnimal  EstadoAnimalVisita?
   observaciones String?             @db.Text
   createdAt     DateTime            @default(now())
@@ -306,8 +301,7 @@ model VisitaAdopcion {
   adopcionId Int
   adopcion   Adopcion @relation(fields: [adopcionId], references: [id], onDelete: Restrict)
 
-  // Encargados que agendaron, cancelaron y registraron el resultado de la visita.
-  // Si la cuenta se elimina, la visita se conserva sin encargado
+  
   agendadaPorId   Int?
   agendadaPor     Cuenta? @relation("VisitasAgendadas", fields: [agendadaPorId], references: [id], onDelete: SetNull)
   canceladaPorId  Int?
@@ -337,8 +331,6 @@ model RegistroClinico {
   animalId Int
   animal   Animal @relation(fields: [animalId], references: [id], onDelete: Restrict)
 
-  // Veterinario responsable: una cuenta de tipo VETERINARIO del refugio.
-  // Si la cuenta se elimina, el registro se conserva sin veterinario
   veterinarioId Int?
   veterinario   Cuenta? @relation(fields: [veterinarioId], references: [id], onDelete: SetNull)
 
